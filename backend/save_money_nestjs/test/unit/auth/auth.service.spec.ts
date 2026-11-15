@@ -65,6 +65,7 @@ describe('AuthService', () => {
       const result = await service.login(user);
       expect(result.token).toBe('mock.jwt.token');
       expect(result.username).toBe('vega178');
+      expect(result.id).toBe(1);
       expect(result.message).toContain('vega178');
     });
   });

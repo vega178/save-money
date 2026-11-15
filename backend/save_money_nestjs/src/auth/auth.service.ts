@@ -29,6 +29,7 @@ export class AuthService {
 
     const payload: JwtPayload = {
       sub: user.username,
+      userId: user.id,
       isAdmin,
       authorities: roles,
     };
@@ -38,6 +39,7 @@ export class AuthService {
     return {
       token,
       message: `Hey ${user.username} you just signed in successfully`,
+      id: user.id,
       username: user.username,
     };
   }

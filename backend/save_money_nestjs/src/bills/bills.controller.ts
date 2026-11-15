@@ -13,6 +13,8 @@ import {
   UseInterceptors,
   UploadedFile,
   Res,
+  ForbiddenException,
+  ParseArrayPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -30,17 +32,29 @@ import { BillsService } from './bills.service';
 import { CreateBillDto } from './dto/create-bill.dto';
 import { UpdateBillDto } from './dto/update-bill.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser, RequestUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Bills')
 @ApiBearerAuth('JWT')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller()
 export class BillsController {
   constructor(private readonly billsService: BillsService) {}
 
-  @ApiOperation({ summary: 'List all bills' })
+  /** Throws ForbiddenException if the requesting user is not the owner (or admin). */
+  private assertOwnership(currentUser: RequestUser, targetUserId: number): void {
+    if (!currentUser.isAdmin && currentUser.userId !== targetUserId) {
+      throw new ForbiddenException('You do not have permission to access this resource.');
+    }
+  }
+
+  @ApiOperation({ summary: 'List all bills (every user)', description: 'Requires ROLE_ADMIN. Regular users should call GET /users/:id/bills.' })
   @ApiResponse({ status: 200, description: 'Array of all bills.' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
+  @ApiResponse({ status: 403, description: 'Insufficient role.' })
+  @Roles('ROLE_ADMIN')
   @Get('bills')
   findAll() {
     return this.billsService.findAll();
@@ -52,17 +66,39 @@ export class BillsController {
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
   @ApiResponse({ status: 404, description: 'Bill not found.' })
   @Get('bills/:id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.billsService.findById(id);
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.billsService.assertBillOwnership(id, currentUser.userId, currentUser.isAdmin);
   }
 
-  @ApiOperation({ summary: 'Create a bill (no user association)' })
+  @ApiOperation({ summary: 'Create a bill (no user association)', description: 'Requires ROLE_ADMIN. Regular users should call POST /users/:id/bills.' })
   @ApiResponse({ status: 201, description: 'Bill created.' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
+  @ApiResponse({ status: 403, description: 'Insufficient role.' })
+  @Roles('ROLE_ADMIN')
   @Post('bills')
   @HttpCode(HttpStatus.CREATED)
   create(@Body() dto: CreateBillDto) {
     return this.billsService.create(dto);
+  }
+
+  @ApiOperation({
+    summary: 'Reorder bills',
+    description: 'Accepts an ordered array of bill IDs and updates the `position` field on each. Used for drag-and-drop ordering.',
+  })
+  @ApiBody({ schema: { type: 'array', items: { type: 'number' }, example: [3, 1, 2] } })
+  @ApiResponse({ status: 200, description: 'Bills reordered successfully.' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
+  @ApiResponse({ status: 403, description: 'One or more bills belong to another user.' })
+  // Declared before PUT bills/:id so "reorder" is not captured by the :id param.
+  @Put('bills/reorder')
+  reorder(
+    @Body(new ParseArrayPipe({ items: Number })) orderedIds: number[],
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.billsService.reorderBills(orderedIds, currentUser.userId, currentUser.isAdmin);
   }
 
   @ApiOperation({ summary: 'Update a bill' })
@@ -72,7 +108,12 @@ export class BillsController {
   @ApiResponse({ status: 404, description: 'Bill not found.' })
   @Put('bills/:id')
   @HttpCode(HttpStatus.CREATED)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateBillDto) {
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateBillDto,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    await this.billsService.assertBillOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.billsService.update(id, dto);
   }
 
@@ -83,7 +124,11 @@ export class BillsController {
   @ApiResponse({ status: 404, description: 'Bill not found.' })
   @Delete('bills/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number) {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    await this.billsService.assertBillOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.billsService.remove(id);
   }
 
@@ -95,7 +140,11 @@ export class BillsController {
   @ApiResponse({ status: 200, description: 'Sorted and enriched bills array.' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
   @Get('users/:id/bills')
-  getBillsByUserId(@Param('id', ParseIntPipe) id: number) {
+  getBillsByUserId(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    this.assertOwnership(currentUser, id);
     return this.billsService.getBillsByUserId(id);
   }
 
@@ -109,20 +158,10 @@ export class BillsController {
   createForUser(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateBillDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    this.assertOwnership(currentUser, id);
     return this.billsService.createForUser(id, dto);
-  }
-
-  @ApiOperation({
-    summary: 'Reorder bills',
-    description: 'Accepts an ordered array of bill IDs and updates the `position` field on each. Used for drag-and-drop ordering.',
-  })
-  @ApiBody({ schema: { type: 'array', items: { type: 'number' }, example: [3, 1, 2] } })
-  @ApiResponse({ status: 200, description: 'Bills reordered successfully.' })
-  @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
-  @Put('bills/reorder')
-  reorder(@Body() orderedIds: number[]) {
-    return this.billsService.reorderBills(orderedIds);
   }
 
   @ApiOperation({ summary: 'Get analytics for a user',
@@ -150,7 +189,11 @@ export class BillsController {
   })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
   @Get('users/:id/analytics')
-  getAnalytics(@Param('id', ParseIntPipe) id: number) {
+  getAnalytics(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    this.assertOwnership(currentUser, id);
     return this.billsService.getAnalytics(id);
   }
 
@@ -160,7 +203,11 @@ export class BillsController {
   @ApiParam({ name: 'billId', type: Number })
   @ApiResponse({ status: 200, description: 'Array of document metadata.' })
   @Get('bills/:billId/documents')
-  getDocuments(@Param('billId', ParseIntPipe) billId: number) {
+  async getDocuments(
+    @Param('billId', ParseIntPipe) billId: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    await this.billsService.assertDocumentOwnership(billId, currentUser.userId, currentUser.isAdmin);
     return this.billsService.getDocumentsByBillId(billId);
   }
 
@@ -172,10 +219,12 @@ export class BillsController {
   @Post('bills/:billId/documents')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
-  uploadDocument(
+  async uploadDocument(
     @Param('billId', ParseIntPipe) billId: number,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.billsService.assertDocumentOwnership(billId, currentUser.userId, currentUser.isAdmin);
     return this.billsService.attachDocument(billId, file);
   }
 
@@ -187,11 +236,13 @@ export class BillsController {
   @ApiResponse({ status: 200, description: 'Document replaced.' })
   @Put('bills/:billId/documents/:docId')
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
-  replaceDocument(
+  async replaceDocument(
     @Param('billId', ParseIntPipe) billId: number,
     @Param('docId',  ParseIntPipe) docId:  number,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.billsService.assertDocumentOwnership(billId, currentUser.userId, currentUser.isAdmin);
     return this.billsService.replaceDocument(billId, docId, file);
   }
 
@@ -204,11 +255,13 @@ export class BillsController {
     @Param('billId', ParseIntPipe) billId: number,
     @Param('docId',  ParseIntPipe) docId:  number,
     @Res() res: Response,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.billsService.assertDocumentOwnership(billId, currentUser.userId, currentUser.isAdmin);
     const { stream, doc } = await this.billsService.streamDocument(billId, docId);
     res.set({
       'Content-Type': doc.mimeType,
-      'Content-Disposition': `inline; filename="${doc.originalName}"`,
+      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(doc.originalName.replace(/["\\\r\n]/g, ''))}`,
       'Content-Length': String(doc.sizeBytes),
     });
     stream.pipe(res);
@@ -220,10 +273,12 @@ export class BillsController {
   @ApiResponse({ status: 204, description: 'Document deleted.' })
   @Delete('bills/:billId/documents/:docId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  removeDocument(
+  async removeDocument(
     @Param('billId', ParseIntPipe) billId: number,
     @Param('docId',  ParseIntPipe) docId:  number,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.billsService.assertDocumentOwnership(billId, currentUser.userId, currentUser.isAdmin);
     return this.billsService.removeDocument(billId, docId);
   }
 }

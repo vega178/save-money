@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { ReadStream } from 'fs';
 import { Bill } from './entities/bill.entity';
 import { BillDocument } from './entities/bill-document.entity';
@@ -38,7 +38,36 @@ export class BillsService implements IBillsService {
     return bill;
   }
 
-  // Mirrors BillServiceImpl.save(Bill bill) — plain save without user association
+  /** Load a bill with its user relation — used for ownership checks. */
+  async findByIdWithUser(id: number): Promise<Bill> {
+    const bill = await this.billRepository.findOne({
+      where: { id },
+      relations: ['user'],
+    });
+    if (!bill) throw new NotFoundException(`Bill with id ${id} not found`);
+    return bill;
+  }
+
+  /**
+   * Throws ForbiddenException if the requesting user does not own the bill.
+   * Admins can always access any resource.
+   */
+  async assertBillOwnership(billId: number, requestingUserId: number, isAdmin: boolean): Promise<Bill> {
+    const bill = await this.findByIdWithUser(billId);
+    if (!isAdmin && bill.user?.id !== requestingUserId) {
+      throw new ForbiddenException('You do not have permission to access this bill.');
+    }
+    return bill;
+  }
+
+  /**
+   * Throws ForbiddenException if the requesting user does not own the bill
+   * that the document belongs to.
+   */
+  async assertDocumentOwnership(billId: number, requestingUserId: number, isAdmin: boolean): Promise<void> {
+    await this.assertBillOwnership(billId, requestingUserId, isAdmin);
+  }
+
   async create(dto: CreateBillDto): Promise<Bill> {
     const bill = this.billRepository.create({
       ...dto,
@@ -47,7 +76,6 @@ export class BillsService implements IBillsService {
     return this.billRepository.save(bill);
   }
 
-  // Mirrors BillServiceImpl.save(Bill bill, Long id) — create bill linked to a user
   async createForUser(userId: number, dto: CreateBillDto): Promise<Bill> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException(`User with id ${userId} not found`);
@@ -60,7 +88,6 @@ export class BillsService implements IBillsService {
     return this.billRepository.save(bill);
   }
 
-  // Mirrors BillServiceImpl.update() — updates all mutable fields
   async update(id: number, dto: UpdateBillDto): Promise<Bill> {
     const bill = await this.findById(id);
 
@@ -76,20 +103,18 @@ export class BillsService implements IBillsService {
     return this.billRepository.save(bill);
   }
 
-  // Mirrors BillServiceImpl.remove()
   async remove(id: number): Promise<void> {
     const bill = await this.findById(id);
     await this.billRepository.remove(bill);
   }
 
-  // Mirrors BillServiceImpl.getBillsByUserId() — includes sorting and computed fields
   async getBillsByUserId(userId: number): Promise<Bill[]> {
     const bills = await this.billRepository.find({
       where: { user: { id: userId } },
       relations: ['user'],
     });
 
-    // Sort by position (nulls last), then by billDate — mirrors Java Comparator logic
+    // Sort by position (nulls last), then by billDate 
     bills.sort((a, b) => {
       const posA = a.position ?? Number.MAX_SAFE_INTEGER;
       const posB = b.position ?? Number.MAX_SAFE_INTEGER;
@@ -98,7 +123,6 @@ export class BillsService implements IBillsService {
     });
 
     // Compute actualDebt and remainingAmount cumulatively per month/year
-    // Mirrors the Map<String, Double> cumulativePerMonth logic in BillServiceImpl
     const cumulativePerMonth = new Map<string, number>();
 
     for (const bill of bills) {
@@ -115,17 +139,32 @@ export class BillsService implements IBillsService {
     return bills;
   }
 
-  // Mirrors BillServiceImpl.reorderBills() — updates position field for each bill
-  async reorderBills(orderedIds: number[]): Promise<void> {
-    await Promise.all(
-      orderedIds.map(async (billId, index) => {
-        const bill = await this.billRepository.findOne({ where: { id: billId } });
-        if (bill) {
-          bill.position = index;
-          await this.billRepository.save(bill);
-        }
-      }),
-    );
+  /**
+   * Persist a new ordering. Every id must belong to the requesting user
+   * (unless admin); ownership is checked for all ids before anything is written.
+   */
+  async reorderBills(orderedIds: number[], requestingUserId: number, isAdmin: boolean): Promise<void> {
+    if (orderedIds.length === 0) return;
+
+    const bills = await this.billRepository.find({
+      where: { id: In(orderedIds) },
+      relations: ['user'],
+    });
+
+    if (!isAdmin && bills.some((b) => b.user?.id !== requestingUserId)) {
+      throw new ForbiddenException('You do not have permission to reorder one or more of these bills.');
+    }
+
+    const byId = new Map(bills.map((b) => [b.id, b]));
+    const toSave: Bill[] = [];
+    orderedIds.forEach((billId, index) => {
+      const bill = byId.get(billId);
+      if (bill) {
+        bill.position = index;
+        toSave.push(bill);
+      }
+    });
+    await this.billRepository.save(toSave);
   }
 
   // ── Document management ───────────────────────────────────────────────────────────────────────────
