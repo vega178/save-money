@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { databaseConfig, jwtConfig } from './config/env.config';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
@@ -15,6 +17,9 @@ import { DatabaseSeeder } from './database/database.seeder';
 
 @Module({
   imports: [
+    // Rate limiting — 100 requests per minute globally (protects login/register brute-force)
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+
     // Load .env file — mirrors @Value("${...}") and application.properties
     ConfigModule.forRoot({
       isGlobal: true,
@@ -34,7 +39,7 @@ import { DatabaseSeeder } from './database/database.seeder';
         password: config.get('database.password'),
         database: config.get('database.database'),
         entities: [User, Role, Bill, BillDocument, Birthday],
-        synchronize: true, // equivalent to ddl-auto=update — disable in production
+        synchronize: process.env.NODE_ENV !== 'production', // auto-sync schema only in dev
         logging: process.env.NODE_ENV !== 'production',
       }),
     }),
@@ -46,6 +51,10 @@ import { DatabaseSeeder } from './database/database.seeder';
     // Register entity repos needed by seeder
     TypeOrmModule.forFeature([User, Role, Bill, Birthday]),
   ],
-  providers: [DatabaseSeeder],
+  providers: [
+    DatabaseSeeder,
+    // Apply ThrottlerGuard globally
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

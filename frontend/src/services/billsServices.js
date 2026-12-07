@@ -37,13 +37,12 @@ export const createBillByUserId = async(userId,
     actualDebt,
     totalBalance,
     remainingAmount,
-    gap,
     isChecked
 }) => {
   try {
     return await api.post(
       `/users/${userId}/bills`,
-      { billDate, name, amount, totalDebt, actualDebt, totalBalance, remainingAmount, gap, isChecked },
+      { billDate, name, amount, totalDebt, actualDebt, totalBalance, remainingAmount, isChecked },
     );
   } catch (error) {
     console.log(error);
@@ -60,13 +59,12 @@ export const update = async({
   actualDebt,
   totalBalance,
   remainingAmount,
-  gap,
   isChecked
 }) => {
   try {
     return await api.put(
       `/bills/${id}`,
-      { billDate, name, amount, totalDebt, actualDebt, totalBalance, remainingAmount, gap, isChecked },
+      { billDate, name, amount, totalDebt, actualDebt, totalBalance, remainingAmount, isChecked },
     );
   } catch (error) {
     console.log(error);

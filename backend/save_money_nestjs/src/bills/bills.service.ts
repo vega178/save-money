@@ -129,6 +129,9 @@ export class BillsService implements IBillsService {
       const d = new Date(bill.billDate);
       const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
 
+      console.log('cumulativePerMonth before:', cumulativePerMonth.get(key) ?? 0);
+      console.log(`Processing bill ${bill.id} (${bill.name}) with amount ${bill.amount} on ${bill.billDate}`);
+
       const cumulative = (cumulativePerMonth.get(key) ?? 0) + bill.amount;
       cumulativePerMonth.set(key, cumulative);
 
