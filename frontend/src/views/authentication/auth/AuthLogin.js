@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -23,7 +23,6 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useTheme } from '@mui/material/styles';
 import { Link } from 'react-router-dom';
 import { login } from '../../../services/userService';
-import { getUsers } from '../../../services/userService';
 
 const initialFormData = {
   username: '',
@@ -37,6 +36,17 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
   const fullScreen = useMediaQuery(theme.breakpoints.down('md'));
   const [openModal, setOpenModal] = useState(false);
   const [loginError, setLoginError] = useState('');
+
+  // Show a "session expired" dialog when the user was auto-redirected here
+  // by the API interceptor (the flag is written in api.js before the redirect).
+  useEffect(() => {
+    const expired = sessionStorage.getItem('sessionExpired');
+    if (expired) {
+      sessionStorage.removeItem('sessionExpired');
+      setLoginError('Your session has expired. Please sign in again.');
+      setOpenModal(true);
+    }
+  }, []);
   const handleClickShowPassword = () => setShowPassword((show) => !show);
   const handleMouseDownPassword = (event) => {
     event.preventDefault();
@@ -46,26 +56,15 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
     try {
       const response = await login(formData);
       const token = response.data.token;
-      //Decode a string in base 64
+      //Decode a string in base 64 
       const claims = JSON.parse(window.atob(token.split('.')[1]));
       sessionStorage.setItem(
         'login',
         JSON.stringify({ isAdmin: claims.isAdmin, username: response.data.username }),
       );
       sessionStorage.setItem('token', `Bearer ${token}`);
-      const mainJsonSession = sessionStorage.getItem('login');
-      const users = await getUsers();
-      if (!users || !users.data) {
-        console.error('Failed to fetch users or users data is null.');
-        return;
-      }
-
-      users.data.forEach((item) => {
-        if (item.username === JSON.parse(mainJsonSession).username) {
-          console.log('User ID set in sessionStorage: ', item.id);
-          sessionStorage.setItem('userId', item.id);
-        }
-      });
+      // The login response carries the caller's own id — no user list lookup needed.
+      sessionStorage.setItem('userId', response.data.id);
       window.location.href = '/dashboard';
     } catch (error) {
       const msg = error?.message || 'Incorrect username or password. Please try again.';
@@ -173,7 +172,9 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
         onClose={handleClose}
         aria-labelledby="responsive-dialog-title"
       >
-        <DialogTitle id="responsive-dialog-title">{'Sign In Failed'}</DialogTitle>
+        <DialogTitle id="responsive-dialog-title">
+          {loginError.includes('expired') ? 'Session Expired' : 'Sign In Failed'}
+        </DialogTitle>
         <DialogContent>
           <DialogContentText>{loginError || 'Incorrect username or password. Please try again.'}</DialogContentText>
         </DialogContent>

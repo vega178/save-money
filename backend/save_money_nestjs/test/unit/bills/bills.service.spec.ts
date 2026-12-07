@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { BillsService } from '../../../src/bills/bills.service';
 import { Bill } from '../../../src/bills/entities/bill.entity';
 import { User } from '../../../src/users/entities/user.entity';
+import { BillDocument } from '../../../src/bills/entities/bill-document.entity';
+import { FileStorageService } from '../../../src/bills/services/file-storage.service';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const mockBillRepository = () => ({
@@ -49,6 +51,8 @@ describe('BillsService', () => {
         BillsService,
         { provide: getRepositoryToken(Bill), useFactory: mockBillRepository },
         { provide: getRepositoryToken(User), useFactory: mockUserRepository },
+        { provide: getRepositoryToken(BillDocument), useValue: { find: jest.fn(), findOne: jest.fn() } },
+        { provide: FileStorageService, useValue: {} },
       ],
     }).compile();
 
@@ -174,17 +178,34 @@ describe('BillsService', () => {
   // ── reorderBills ─────────────────────────────────────────────────────────────
   describe('reorderBills()', () => {
     it('should update position for each bill in order', async () => {
-      const bill1 = mockBill({ id: 1, position: 0 });
-      const bill2 = mockBill({ id: 2, position: 1 });
-      billRepo.findOne
-        .mockResolvedValueOnce(bill1)
-        .mockResolvedValueOnce(bill2);
+      const bill1 = mockBill({ id: 1, position: 5 });
+      const bill2 = mockBill({ id: 2, position: 6 });
+      billRepo.find.mockResolvedValue([bill1, bill2]);
       billRepo.save.mockResolvedValue({} as Bill);
 
-      await service.reorderBills([1, 2]);
+      await service.reorderBills([2, 1], mockUser.id, false);
 
-      expect(bill1.position).toBe(0);
-      expect(bill2.position).toBe(1);
+      expect(bill2.position).toBe(0);
+      expect(bill1.position).toBe(1);
+      expect(billRepo.save).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reject and write nothing when any bill belongs to another user", async () => {
+      const mine = mockBill({ id: 1 });
+      const theirs = mockBill({ id: 2, user: { id: 99 } as User });
+      billRepo.find.mockResolvedValue([mine, theirs]);
+
+      await expect(service.reorderBills([1, 2], mockUser.id, false)).rejects.toThrow(ForbiddenException);
+      expect(billRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should allow an admin to reorder any bills', async () => {
+      const theirs = mockBill({ id: 2, user: { id: 99 } as User });
+      billRepo.find.mockResolvedValue([theirs]);
+      billRepo.save.mockResolvedValue({} as Bill);
+
+      await service.reorderBills([2], mockUser.id, true);
+      expect(theirs.position).toBe(0);
     });
   });
 });

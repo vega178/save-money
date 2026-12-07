@@ -16,7 +16,7 @@ export interface IBillsService {
   update(id: number, dto: UpdateBillDto): Promise<Bill>;
   remove(id: number): Promise<void>;
   getBillsByUserId(userId: number): Promise<Bill[]>;
-  reorderBills(orderedIds: number[]): Promise<void>;
+  reorderBills(orderedIds: number[], requestingUserId: number, isAdmin: boolean): Promise<void>;
   getAnalytics(userId: number): Promise<any>;
 }
 

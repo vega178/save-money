@@ -15,6 +15,7 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  ForbiddenException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -32,6 +33,7 @@ import { BirthdaysService } from './birthdays.service';
 import { CreateBirthdayDto } from './dto/create-birthday.dto';
 import { UpdateBirthdayDto } from './dto/update-birthday.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser, RequestUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('Birthdays')
 @ApiBearerAuth('JWT')
@@ -40,12 +42,23 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 export class BirthdaysController {
   constructor(private readonly birthdaysService: BirthdaysService) {}
 
+  /** Throws ForbiddenException if the requesting user is not the owner (or admin). */
+  private assertOwnership(currentUser: RequestUser, targetUserId: number): void {
+    if (!currentUser.isAdmin && currentUser.userId !== targetUserId) {
+      throw new ForbiddenException('You do not have permission to access this resource.');
+    }
+  }
+
   @ApiOperation({ summary: 'Get all birthdays for a user' })
   @ApiParam({ name: 'userId', type: Number })
   @ApiResponse({ status: 200, description: 'Array of birthdays.' })
   @ApiResponse({ status: 401, description: 'Missing or invalid JWT.' })
   @Get('users/:userId/birthdays')
-  findAllByUser(@Param('userId', ParseIntPipe) userId: number) {
+  findAllByUser(
+    @Param('userId', ParseIntPipe) userId: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    this.assertOwnership(currentUser, userId);
     return this.birthdaysService.findAllByUserId(userId);
   }
 
@@ -57,7 +70,9 @@ export class BirthdaysController {
   getUpcoming(
     @Param('userId', ParseIntPipe) userId: number,
     @Query('days', new ParseIntPipe({ optional: true })) days = 7,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    this.assertOwnership(currentUser, userId);
     return this.birthdaysService.getUpcoming(userId, days);
   }
 
@@ -66,8 +81,11 @@ export class BirthdaysController {
   @ApiResponse({ status: 200, description: 'Birthday found.' })
   @ApiResponse({ status: 404, description: 'Birthday not found.' })
   @Get('birthdays/:id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.birthdaysService.findById(id);
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    return this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
   }
 
   @ApiOperation({ summary: 'Create a birthday for a user' })
@@ -78,7 +96,9 @@ export class BirthdaysController {
   create(
     @Param('userId', ParseIntPipe) userId: number,
     @Body() dto: CreateBirthdayDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    this.assertOwnership(currentUser, userId);
     return this.birthdaysService.create(userId, dto);
   }
 
@@ -88,10 +108,12 @@ export class BirthdaysController {
   @ApiResponse({ status: 404, description: 'Birthday not found.' })
   @Put('birthdays/:id')
   @HttpCode(HttpStatus.CREATED)
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateBirthdayDto,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.birthdaysService.update(id, dto);
   }
 
@@ -101,7 +123,11 @@ export class BirthdaysController {
   @ApiResponse({ status: 404, description: 'Birthday not found.' })
   @Delete('birthdays/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number) {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    await this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.birthdaysService.remove(id);
   }
 
@@ -112,10 +138,12 @@ export class BirthdaysController {
   @Post('birthdays/:id/photo')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
-  uploadPhoto(
+  async uploadPhoto(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() currentUser: RequestUser,
   ) {
+    await this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.birthdaysService.uploadPhoto(id, file);
   }
 
@@ -124,8 +152,9 @@ export class BirthdaysController {
   async streamPhoto(
     @Param('id', ParseIntPipe) id: number,
     @Res() res: Response,
+    @CurrentUser() currentUser: RequestUser,
   ) {
-    const birthday = await this.birthdaysService.findById(id);
+    const birthday = await this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
     if (!birthday.storedPhoto) throw new NotFoundException('No photo uploaded for this birthday.');
     const stream = this.birthdaysService.streamPhoto(birthday);
     res.setHeader('Content-Type', 'image/jpeg');
@@ -136,7 +165,11 @@ export class BirthdaysController {
   @ApiOperation({ summary: 'Delete birthday photo' })
   @Delete('birthdays/:id/photo')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deletePhoto(@Param('id', ParseIntPipe) id: number) {
+  async deletePhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() currentUser: RequestUser,
+  ) {
+    await this.birthdaysService.assertBirthdayOwnership(id, currentUser.userId, currentUser.isAdmin);
     return this.birthdaysService.deletePhoto(id);
   }
 }

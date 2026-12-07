@@ -38,9 +38,7 @@ import {
 const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
   const isNewBill = !data || !data.id;
   const [file, setFile] = useState(null);
-  // documentAction: null = add new | { type: 'replace', docId } = replace existing
   const [documentAction, setDocumentAction] = useState(null);
-  // pendingDeletes: Set of docIds staged for deletion — committed on Save, discarded on Cancel
   const [pendingDeletes, setPendingDeletes] = useState(new Set());
   const [existingDocuments, setExistingDocuments] = useState([]);
   const [docsLoading, setDocsLoading] = useState(false);

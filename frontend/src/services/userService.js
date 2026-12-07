@@ -10,13 +10,12 @@
  */
 import api from './api';
 
-export const getUsers = async () => {
-  try {
-    return await api.get('/users');
-  } catch (error) {
-    console.log(error);
-  }
-  return null;
+/**
+ * getMe — returns the profile of the currently authenticated user.
+ * Uses GET /api/auth/me (no user enumeration needed).
+ */
+export const getMe = async () => {
+  return await api.get('/auth/me');
 }
 
 export const createUser = async({ username, email, password }) => {

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Birthday } from './entities/birthday.entity';
@@ -53,6 +53,28 @@ export class BirthdaysService implements IBirthdaysService {
   async findById(id: number): Promise<Birthday> {
     const birthday = await this.birthdayRepository.findOne({ where: { id } });
     if (!birthday) throw new NotFoundException(`Birthday with id ${id} not found`);
+    return birthday;
+  }
+
+  /** Load a birthday with its user relation — used for ownership checks. */
+  async findByIdWithUser(id: number): Promise<Birthday> {
+    const birthday = await this.birthdayRepository.findOne({
+      where: { id },
+      relations: ['user'],
+    });
+    if (!birthday) throw new NotFoundException(`Birthday with id ${id} not found`);
+    return birthday;
+  }
+
+  /**
+   * Throws ForbiddenException if the requesting user does not own the birthday.
+   * Admins can always access any resource.
+   */
+  async assertBirthdayOwnership(id: number, requestingUserId: number, isAdmin: boolean): Promise<Birthday> {
+    const birthday = await this.findByIdWithUser(id);
+    if (!isAdmin && birthday.user?.id !== requestingUserId) {
+      throw new ForbiddenException('You do not have permission to access this birthday.');
+    }
     return birthday;
   }
 

@@ -1,13 +1,23 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import helmet from 'helmet';
+
+const logger = new Logger('Bootstrap');
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Security headers
+  app.use(helmet());
+
+  // Limit JSON body size to 100 KB (protects against large payload attacks)
+  app.use(require('express').json({ limit: '100kb' }));
+  app.use(require('express').urlencoded({ extended: true, limit: '100kb' }));
 
   // Global validation pipe — equivalent to Spring's @Valid
   app.useGlobalPipes(
@@ -39,7 +49,8 @@ async function bootstrap() {
   // Global prefix
   app.setGlobalPrefix('api');
 
-  // ── Swagger ────────────────────────────────────────────────────────────────
+  // ── Swagger — only in non-production environments ──────────────────────────
+  if (process.env.NODE_ENV !== 'production') {
   const config = new DocumentBuilder()
     .setTitle('Save Money API')
     .setDescription(
@@ -61,12 +72,14 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
-  // ──────────────────────────────────────────────────────────────────────────
+  } // end non-production Swagger
 
   const port = process.env.PORT ?? 8080;
   await app.listen(port);
-  console.log(`Application running on  http://localhost:${port}/api`);
-  console.log(`Swagger docs available at http://localhost:${port}/api/docs`);
+  logger.log(`Application running on port ${port}`);
+  if (process.env.NODE_ENV !== 'production') {
+    logger.log(`Swagger docs available at http://localhost:${port}/api/docs`);
+  }
 }
 
 bootstrap();

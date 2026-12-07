@@ -58,9 +58,16 @@ api.interceptors.response.use(
     // If the login itself returns 401 we want the UI to show the error dialog,
     // not silently bounce the user to /auth/login again.
     const url = error.config?.url ?? '';
-    const isAuthAttempt = url.includes('/auth/login') || url.includes('/users');
+    const method = error.config?.method ?? '';
+    // Login:    POST /auth/login
+    // Register: POST /users  (user enumeration guard — keep as-is)
+    const isAuthAttempt =
+      url.includes('/auth/login') ||
+      (url.includes('/users') && method === 'post');
     if (error.response?.status === 401 && !isAuthAttempt) {
       sessionStorage.clear();
+      // Signal the login page to show a "session expired" message.
+      sessionStorage.setItem('sessionExpired', 'true');
       window.location.href = '/auth/login';
     }
 

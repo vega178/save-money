@@ -35,8 +35,8 @@ describe('Users (e2e)', () => {
     jwtToken = response.body.token;
   });
 
-  it('GET /api/users — public, should return users list', async () => {
-    await request(app.getHttpServer()).get('/api/users').expect(200);
+  it('GET /api/users — should require JWT', async () => {
+    await request(app.getHttpServer()).get('/api/users').expect(401);
   });
 
   it('GET /api/users/:id — should require JWT', async () => {

@@ -13,7 +13,6 @@ import {
   Checkbox,
   Dialog,
   DialogContent,
-  TextField,
 } from '@mui/material';
 import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, DragIndicator as DragIndicatorIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
 import { IconButton, MenuItem, Select } from '@mui/material';
@@ -33,7 +32,6 @@ import {
   remove,
   reorderBills,
 } from '../../../services/billsServices';
-import { getUsers } from '../../../services/userService';
 
 const SortableTableRow = ({ row, index, editIndex, adding, handleCheckboxChange, handleEditClick, handleDeleteClick, handleViewClick }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: String(row.id) });
@@ -97,8 +95,6 @@ const BillsTable = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [detailsBill, setDetailsBill] = useState(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const mainJsonSession = sessionStorage.getItem('login');
-  const jsonSession = JSON.parse(mainJsonSession);
   const [filteredData, setFilteredData] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
@@ -241,15 +237,7 @@ const BillsTable = () => {
     const globalIndex = page * rowsPerPage + index;
     const billToDelete = filteredData[globalIndex];
     await remove(billToDelete.id);
-
-    const updatedFilteredData = [...filteredData];
-    updatedFilteredData.splice(globalIndex, 1);
-    setFilteredData(updatedFilteredData);
-
-    const updatedData = data.filter((item) => item.id !== billToDelete.id);
-    setData(updatedData);
-
-    setTotalItems(updatedFilteredData.length);
+    await fetchData();
   };
 
   const handlePageChange = (event, newPage) => {
@@ -263,19 +251,29 @@ const BillsTable = () => {
   };
 
   const handleCheckboxChange = async (index) => {
-    const updatedFilteredData = [...filteredData];
-    const itemToUpdate = updatedFilteredData[index];
-
-    itemToUpdate.isChecked = !itemToUpdate.isChecked;
+    const globalIndex = page * rowsPerPage + index;
+    const updatedFilteredData = filteredData.map((item, i) =>
+      i === globalIndex ? { ...item, isChecked: !item.isChecked } : item,
+    );
+    const itemToUpdate = updatedFilteredData[globalIndex];
 
     try {
       if (itemToUpdate.id) {
-        await update(itemToUpdate);
+        await update({
+          ...itemToUpdate,
+          billDate: itemToUpdate.billDate instanceof Date
+            ? itemToUpdate.billDate.toISOString()
+            : itemToUpdate.billDate,
+        });
       } else {
         const createdItem = await createBillByUserId(itemToUpdate);
-        itemToUpdate.id = createdItem.id;
+        updatedFilteredData[globalIndex] = { ...itemToUpdate, id: createdItem.id };
       }
       setFilteredData(updatedFilteredData);
+
+      setData((prev) =>
+        prev.map((item) => (item.id === itemToUpdate.id ? { ...item, isChecked: itemToUpdate.isChecked } : item)),
+      );
 
       const updatedSelectedItems = updatedFilteredData
         .filter((item) => item.isChecked)
@@ -315,14 +313,9 @@ const BillsTable = () => {
         await remove(id);
       }
 
-      const updatedFilteredData = filteredData.filter((item) => !selectedItems.includes(item.id));
-      setFilteredData(updatedFilteredData);
-
-      const updatedData = data.filter((item) => !selectedItems.includes(item.id));
-      setData(updatedData);
-
       setSelectedItems([]);
       setSelectAll(false);
+      await fetchData();
     } catch (error) {
       console.error('Error deleting selected items:', error);
     }
@@ -534,7 +527,6 @@ const BillsTable = () => {
                         REMAINING AMOUNT
                       </Typography>
                     </TableCell>
-                    {/* Empty header for the eye-button column */}
                     <TableCell />
                     <TableCell>
                       <Button
@@ -602,7 +594,8 @@ const BillsTable = () => {
         onClose={() => { setIsDetailsOpen(false); setDetailsBill(null); }}
         bill={detailsBill}
       />
-      <Dialog open={isSessionTimeoutModalOpen} onClose={() => {}}>        <DialogContent>
+      <Dialog open={isSessionTimeoutModalOpen} onClose={() => { }}>
+        <DialogContent>
           <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
             Session Timeout
           </Typography>
