@@ -9,6 +9,7 @@ import {
 import { IconCake, IconNote, IconHeart } from '@tabler/icons';
 import { formatBirthDate, turningAge, daysUntilBirthday } from '../utils/dateUtils';
 import { fetchBirthdayPhotoBlob } from '../../../services/birthdayService';
+import { t } from 'src/i18n';
 
 const isMemorialDate = (fullName) =>
   /fallecimiento/i.test(fullName ?? '');
@@ -70,7 +71,7 @@ const BirthdayCard = ({ birthday }) => {
         </Typography>
         <Typography variant="body2" color="text.secondary" display="flex" alignItems="center" gap={0.5} justifyContent="center">
           {memorial
-            ? <IconHeart size={15} fill="#e53935" style={{ color: '#e53935' }} />
+            ? <IconHeart size={15} fill="#D9573F" style={{ color: '#D9573F' }} />
             : <IconCake size={15} />}
           {formatBirthDate(birthday.birthDate)}
         </Typography>
@@ -81,8 +82,8 @@ const BirthdayCard = ({ birthday }) => {
           size="small"
           label={
             memorial
-              ? (daysLeft === 0 ? '❤️ Today' : `In ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`)
-              : (daysLeft === 0 ? '🎂 Today!' : `In ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`)
+              ? (daysLeft === 0 ? `❤️ ${t('bday.today')}` : t('bday.inDays', { count: daysLeft }))
+              : (daysLeft === 0 ? `🎂 ${t('bday.todayBang')}` : t('bday.inDays', { count: daysLeft }))
           }
           color={daysLeft === 0 ? (memorial ? 'error' : 'success') : 'primary'}
           variant={daysLeft === 0 ? 'filled' : 'outlined'}
@@ -90,7 +91,7 @@ const BirthdayCard = ({ birthday }) => {
         {!memorial && (
           <Chip
             size="small"
-            label={`Turning ${age}`}
+            label={t('bday.turning', { age })}
             variant="outlined"
           />
         )}

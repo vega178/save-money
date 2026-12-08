@@ -184,6 +184,7 @@ export class BillsController {
         currentMonthTotal:      2500000,
         previousMonthTotal:     2300000,
         monthOverMonthPct:      9,
+        billsDueSoon:           [{ id: 7, name: 'Tigo Home', amount: 78802, billDate: '2026-12-10', daysUntil: 3 }],
       },
     },
   })

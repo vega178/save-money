@@ -14,6 +14,7 @@ import {
 import { IconListCheck, IconMail, IconUser } from '@tabler/icons';
 
 import ProfileImg from 'src/assets/images/profile/user-1.jpg';
+import { t } from 'src/i18n';
 
 const Profile = () => {
   const [anchorEl2, setAnchorEl2] = useState(null);
@@ -34,7 +35,7 @@ const Profile = () => {
     <Box>
       <IconButton
         size="large"
-        aria-label="show 11 new notifications"
+        aria-label={t('header.account')}
         color="inherit"
         aria-controls="msgs-menu"
         aria-haspopup="true"
@@ -47,7 +48,7 @@ const Profile = () => {
       >
         <Avatar
           src={ProfileImg}
-          alt={ProfileImg}
+          alt=""
           sx={{
             width: 35,
             height: 35,
@@ -75,23 +76,23 @@ const Profile = () => {
           <ListItemIcon>
             <IconUser width={20} />
           </ListItemIcon>
-          <ListItemText>My Profile</ListItemText>
+          <ListItemText>{t('profile.myProfile')}</ListItemText>
         </MenuItem>
         <MenuItem>
           <ListItemIcon>
             <IconMail width={20} />
           </ListItemIcon>
-          <ListItemText>My Account</ListItemText>
+          <ListItemText>{t('profile.myAccount')}</ListItemText>
         </MenuItem>
         <MenuItem>
           <ListItemIcon>
             <IconListCheck width={20} />
           </ListItemIcon>
-          <ListItemText>My Tasks</ListItemText>
+          <ListItemText>{t('profile.myTasks')}</ListItemText>
         </MenuItem>
         <Box mt={1} py={1} px={2}>
           <Button to="/auth/login" variant="outlined" color="primary" component={Link} onClick={handlerLogout} fullWidth>
-            Logout
+            {t('profile.logout')}
           </Button>
         </Box>
       </Menu>

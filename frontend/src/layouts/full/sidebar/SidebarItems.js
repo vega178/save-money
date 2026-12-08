@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 import { Box, List } from '@mui/material';
 import NavItem from './NavItem';
 import NavGroup from './NavGroup/NavGroup';
+import { t } from 'src/i18n';
 
 const SidebarItems = () => {
   const { pathname } = useLocation();
@@ -15,13 +16,13 @@ const SidebarItems = () => {
         {Menuitems.map((item) => {
           // {/********SubHeader**********/}
           if (item.subheader) {
-            return <NavGroup item={item} key={item.subheader} />;
+            return <NavGroup item={{ ...item, subheader: t(item.subheader) }} key={item.subheader} />;
 
             // {/********If Sub Menu**********/}
             /* eslint no-else-return: "off" */
           } else {
             return (
-              <NavItem item={item} key={item.id} pathDirect={pathDirect} />
+              <NavItem item={{ ...item, title: t(item.title) }} key={item.id} pathDirect={pathDirect} />
             );
           }
         })}

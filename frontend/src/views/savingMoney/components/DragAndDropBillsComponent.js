@@ -1,6 +1,7 @@
 import React, { useCallback, useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
+import { t } from 'src/i18n';
 
 /**
  * FileDropzone — accepts PDF and image files.
@@ -44,28 +45,29 @@ const FileDropzone = ({ onSave, pendingFile }) => {
   });
 
   return (
-    <div onChange={() => {}} {...getRootProps()} style={dropzoneStyles}>
+    <Box onChange={() => {}} {...getRootProps()} sx={dropzoneStyles}>
       <input {...getInputProps()} />
       <Typography variant="body1" align="center" sx={isDragActive ? activeTextStyles : textStyles}>
         {isDragActive
-          ? 'Drop the file here ...'
+          ? t('dropzone.drop')
           : pendingFile
-          ? `Selected: ${pendingFile.name} — drop a new file to replace it`
-          : "Drag 'n' drop a PDF or image, or click to select"}
+          ? t('dropzone.selected', { name: pendingFile.name })
+          : t('dropzone.idle')}
       </Typography>
       {localUrl && (
         <div style={{ height: '550px', marginTop: '12px' }}>
-          <iframe title="Preview" src={localUrl} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          <iframe title={t('dropzone.preview')} src={localUrl} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         </div>
       )}
-    </div>
+    </Box>
   );
 };
 
 const textStyles = { margin: '0' };
-const activeTextStyles = { color: '#2196F3' };
+const activeTextStyles = { color: 'primary.main' };
 const dropzoneStyles = {
-  border: '2px dashed #aaa',
+  border: '2px dashed',
+  borderColor: 'grey.300',
   padding: '20px',
   textAlign: 'center',
   width: '100%',

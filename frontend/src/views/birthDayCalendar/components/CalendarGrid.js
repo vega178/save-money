@@ -4,8 +4,13 @@ import CalendarDay from './CalendarDay';
 import useCalendarDays from '../hooks/useCalendarDays';
 import { buildBirthdayMap } from '../utils/birthdayMapUtils';
 import { useBirthdayContext } from '../context/BirthdayContext';
+import { getLocale } from 'src/i18n';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Short weekday names, Sunday first (the grid starts on Sunday). 2023-01-01 was a Sunday.
+const weekdaysShort = () =>
+  Array.from({ length: 7 }, (_, d) =>
+    new Date(2023, 0, 1 + d).toLocaleDateString(getLocale(), { weekday: 'short' }).replace('.', ''),
+  );
 
 const CalendarGrid = () => {
   const { state } = useBirthdayContext();
@@ -22,7 +27,7 @@ const CalendarGrid = () => {
     <Box>
       {/* Weekday headers */}
       <Grid container columns={7} sx={{ mb: 0.5 }}>
-        {WEEKDAYS.map((d) => (
+        {weekdaysShort().map((d) => (
           <Grid item xs={1} key={d}>
             <Typography
               variant="caption"

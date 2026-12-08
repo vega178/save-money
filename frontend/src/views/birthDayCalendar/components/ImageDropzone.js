@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { IconCamera, IconX } from '@tabler/icons';
 import { useDropzone } from 'react-dropzone';
+import { t } from 'src/i18n';
 
 const SIZE = 120; // circle diameter in px
 
@@ -86,14 +87,14 @@ const ImageDropzone = ({ pendingFile, onChange, existingBlobUrl, onDelete, pendi
             <Box
               component="img"
               src={displayUrl}
-              alt="preview"
+              alt=""
               sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (
             <Box sx={{ textAlign: 'center', px: 1 }}>
               <IconCamera size={28} color="#9e9e9e" />
               <Typography variant="caption" color="text.disabled" display="block" lineHeight={1.2}>
-                {isDragActive ? 'Drop here' : 'Upload photo'}
+                {isDragActive ? t('bday.dropHere') : t('bday.upload')}
               </Typography>
             </Box>
           )}
@@ -101,9 +102,10 @@ const ImageDropzone = ({ pendingFile, onChange, existingBlobUrl, onDelete, pendi
 
         {/* ✕ button — remove pending file OR stage existing photo for deletion */}
         {hasImage && (
-          <Tooltip title={previewUrl ? 'Remove selection' : 'Delete photo'}>
+          <Tooltip title={previewUrl ? t('bday.removeSelection') : t('bday.deletePhoto')}>
             <IconButton
               size="small"
+              aria-label={previewUrl ? t('bday.removeSelection') : t('bday.deletePhoto')}
               onClick={(e) => {
                 e.stopPropagation();
                 if (previewUrl) {
@@ -117,7 +119,7 @@ const ImageDropzone = ({ pendingFile, onChange, existingBlobUrl, onDelete, pendi
                 top: -4,
                 right: -4,
                 bgcolor: 'error.main',
-                color: '#fff',
+                color: 'error.contrastText',
                 width: 22,
                 height: 22,
                 '&:hover': { bgcolor: 'error.dark' },

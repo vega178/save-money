@@ -20,6 +20,7 @@ import {
   deleteBirthdayPhoto,
   fetchBirthdayPhotoBlob,
 } from '../../../services/birthdayService';
+import { t } from 'src/i18n';
 
 const EMPTY = { fullName: '', birthDate: '', notes: '' };
 
@@ -78,8 +79,8 @@ const AddBirthdayModal = ({ userId }) => {
 
   const validate = () => {
     const e = {};
-    if (!form.fullName.trim()) e.fullName = 'Full name is required.';
-    if (!form.birthDate) e.birthDate = 'Birth date is required.';
+    if (!form.fullName.trim()) e.fullName = t('bday.errName');
+    if (!form.birthDate) e.birthDate = t('bday.errDate');
     return e;
   };
 
@@ -127,7 +128,7 @@ const AddBirthdayModal = ({ userId }) => {
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {isEditMode ? 'Edit Birthday' : 'Add Birthday'}
+        {isEditMode ? t('bday.editTitle') : t('bday.addTitle')}
         <IconButton size="small" onClick={handleClose}>
           <IconX size={18} />
         </IconButton>
@@ -136,7 +137,7 @@ const AddBirthdayModal = ({ userId }) => {
       <DialogContent>
         <Box display="flex" flexDirection="column" gap={2} pt={1}>
           <TextField
-            label="Full Name *"
+            label={t('bday.fullName')}
             value={form.fullName}
             onChange={set('fullName')}
             error={Boolean(errors.fullName)}
@@ -147,7 +148,7 @@ const AddBirthdayModal = ({ userId }) => {
           />
 
           <TextField
-            label="Birth Date *"
+            label={t('bday.birthDate')}
             type="date"
             value={form.birthDate}
             onChange={set('birthDate')}
@@ -159,7 +160,7 @@ const AddBirthdayModal = ({ userId }) => {
           />
 
           <TextField
-            label="Notes"
+            label={t('bday.notes')}
             value={form.notes}
             onChange={set('notes')}
             fullWidth
@@ -186,7 +187,7 @@ const AddBirthdayModal = ({ userId }) => {
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={handleClose} disabled={loading}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           variant="contained"
@@ -194,7 +195,7 @@ const AddBirthdayModal = ({ userId }) => {
           disabled={loading}
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
         >
-          {loading ? 'Saving…' : isEditMode ? 'Update' : 'Save'}
+          {loading ? t('common.saving') : isEditMode ? t('bday.update') : t('common.save')}
         </Button>
       </DialogActions>
     </Dialog>

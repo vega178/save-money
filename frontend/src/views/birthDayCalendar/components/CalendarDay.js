@@ -3,6 +3,7 @@ import { Box, Typography, Chip } from '@mui/material';
 import BirthdayChip from './BirthdayChip';
 import { useBirthdayContext } from '../context/BirthdayContext';
 import { OPEN_DETAILS } from '../context/birthdayReducer';
+import { t } from 'src/i18n';
 
 const MAX_VISIBLE = 2;
 
@@ -37,7 +38,7 @@ const CalendarDay = memo(({ date, currentMonth, birthdaysForDay = [] }) => {
       <Typography
         variant="caption"
         fontWeight={isToday ? 700 : 400}
-        color={isToday ? 'primary.contrastText' : 'text.primary'}
+        color={isToday ? 'primary.main' : 'text.primary'}
         sx={{ lineHeight: 1.2 }}
       >
         {date.getDate()}
@@ -55,7 +56,7 @@ const CalendarDay = memo(({ date, currentMonth, birthdaysForDay = [] }) => {
       {overflow > 0 && (
         <Chip
           size="small"
-          label={`+${overflow} more`}
+          label={t('bday.more', { count: overflow })}
           variant="outlined"
           onClick={() =>
             dispatch({

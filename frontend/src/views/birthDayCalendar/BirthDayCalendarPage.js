@@ -12,6 +12,7 @@ import CalendarGrid from './components/CalendarGrid';
 import AddBirthdayModal from './components/AddBirthdayModal';
 import BirthdayDetailsModal from './components/BirthdayDetailsModal';
 import BirthdayNotifications from './components/BirthdayNotifications';
+import { t } from 'src/i18n';
 
 // ── Inner component (needs access to context) ─────────────────────────────────
 const BirthdayCalendarInner = () => {
@@ -27,7 +28,7 @@ const BirthdayCalendarInner = () => {
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <PageContainer title="Birthday Calendar" description="Track birthdays for people you care about">
+    <PageContainer title={t('bday.pageTitle')} description={t('bday.description')}>
       <Box>
         <Grid container spacing={3}>
           <Grid item xs={12}>
@@ -42,14 +43,14 @@ const BirthdayCalendarInner = () => {
               sx={{ mb: 2 }}
             >
               <Typography variant="h5" fontWeight={700}>
-                Birthday Calendar
+                {t('bday.pageTitle')}
               </Typography>
               <Button
                 variant="contained"
                 startIcon={<IconPlus size={18} />}
                 onClick={() => dispatch({ type: OPEN_ADD_MODAL })}
               >
-                Add
+                {t('bday.add')}
               </Button>
             </Stack>
 

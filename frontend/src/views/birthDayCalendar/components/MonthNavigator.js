@@ -10,11 +10,13 @@ import {
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons';
 import { useBirthdayContext } from '../context/BirthdayContext';
 import { SET_VIEW_MONTH } from '../context/birthdayReducer';
+import { getLocale, t } from 'src/i18n';
 
-const MONTHS = [
-  'Jan','Feb','Mar','Apr','May','Jun',
-  'Jul','Aug','Sep','Oct','Nov','Dec',
-];
+// Short month names in the interface language, e.g. "Jan" / "ene".
+const monthsShort = () =>
+  Array.from({ length: 12 }, (_, m) =>
+    new Date(2000, m, 1).toLocaleDateString(getLocale(), { month: 'short' }).replace('.', ''),
+  );
 
 const MonthNavigator = () => {
   const { state, dispatch } = useBirthdayContext();
@@ -39,20 +41,21 @@ const MonthNavigator = () => {
     setAnchorEl(null);
   };
 
-  const label = new Date(year, month, 1).toLocaleDateString('en-US', {
+  const label = new Date(year, month, 1).toLocaleDateString(getLocale(), {
     month: 'long',
     year: 'numeric',
   });
 
   return (
     <Box display="flex" alignItems="center" gap={1}>
-      <IconButton onClick={prev} size="small">
+      <IconButton onClick={prev} size="small" aria-label={t('bday.prevMonth')}>
         <IconChevronLeft size={20} />
       </IconButton>
 
       <Typography
         variant="h6"
         component="button"
+        aria-label={`${label}. ${t('bday.pickMonth')}`}
         onClick={(e) => { setPickerYear(year); setAnchorEl(e.currentTarget); }}
         sx={{
           cursor: 'pointer',
@@ -67,7 +70,7 @@ const MonthNavigator = () => {
         {label}
       </Typography>
 
-      <IconButton onClick={next} size="small">
+      <IconButton onClick={next} size="small" aria-label={t('bday.nextMonth')}>
         <IconChevronRight size={20} />
       </IconButton>
 
@@ -82,18 +85,18 @@ const MonthNavigator = () => {
         <Box sx={{ p: 2, width: 240 }}>
           {/* Year selector */}
           <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
-            <IconButton size="small" onClick={() => setPickerYear((y) => y - 1)}>
+            <IconButton size="small" onClick={() => setPickerYear((y) => y - 1)} aria-label={t('bday.prevYear')}>
               <IconChevronLeft size={16} />
             </IconButton>
             <Typography fontWeight={600}>{pickerYear}</Typography>
-            <IconButton size="small" onClick={() => setPickerYear((y) => y + 1)}>
+            <IconButton size="small" onClick={() => setPickerYear((y) => y + 1)} aria-label={t('bday.nextYear')}>
               <IconChevronRight size={16} />
             </IconButton>
           </Box>
 
           {/* Month grid */}
           <Grid container spacing={0.5}>
-            {MONTHS.map((name, idx) => (
+            {monthsShort().map((name, idx) => (
               <Grid item xs={3} key={name}>
                 <Button
                   variant={pickerYear === year && idx === month ? 'contained' : 'text'}
