@@ -1,17 +1,14 @@
-import { CssBaseline, ThemeProvider } from '@mui/material';
 import { useRoutes } from 'react-router-dom';
 import Router from './routes/Router';
-
-import { baselightTheme } from './theme/DefaultColors';
+import { ColorModeProvider } from './theme/ColorModeContext';
+import { LanguageProvider } from './i18n/LanguageContext';
 
 function App() {
   const routing = useRoutes(Router);
-  const theme = baselightTheme;
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      {routing}
-    </ThemeProvider>
+    <ColorModeProvider>
+      <LanguageProvider>{routing}</LanguageProvider>
+    </ColorModeProvider>
   );
 }
 

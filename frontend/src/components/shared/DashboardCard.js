@@ -21,7 +21,7 @@ const DashboardCard = ({
     >
       {cardheading ? (
         <CardContent>
-          <Typography variant="h5">{headtitle}</Typography>
+          <Typography variant="h5" component="h2">{headtitle}</Typography>
           <Typography variant="subtitle2" color="textSecondary">
             {headsubtitle}
           </Typography>
@@ -37,7 +37,7 @@ const DashboardCard = ({
               mb={3}
             >
               <Box>
-                {title ? <Typography variant="h5">{title}</Typography> : ''}
+                {title ? <Typography variant="h5" component="h2">{title}</Typography> : ''}
 
                 {subtitle ? (
                   <Typography variant="subtitle2" color="textSecondary">

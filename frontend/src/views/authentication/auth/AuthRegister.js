@@ -16,12 +16,12 @@ import {
 import { useTheme } from '@mui/material/styles';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import { Link } from 'react-router-dom';
 
 import CustomTextField from '../../../components/forms/theme-elements/CustomTextField';
 import { Stack } from '@mui/system';
 
 import { createUser } from '../../../services/userService';
+import { t } from 'src/i18n';
 
 const initialFormData = {
   username: '',
@@ -49,7 +49,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
       setOpenSuccessModal(true);
     } catch (error) {
       console.error('Error al guardar:', error);
-      const msg = error?.message || 'An unexpected error occurred. Please try again.';
+      const msg = Array.isArray(error?.message) ? error.message.join(' ') : error?.message || t('auth.unexpected');
       setErrorMessage(msg);
       setOpenErrorModal(true);
     }
@@ -83,7 +83,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
             htmlFor="username"
             mb="5px"
           >
-            User Name
+            {t('auth.username')}
           </Typography>
           <CustomTextField
             id="username"
@@ -101,7 +101,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
             mb="5px"
             mt="25px"
           >
-            Email Address
+            {t('auth.email')}
           </Typography>
           <CustomTextField
             id="email"
@@ -119,7 +119,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
             mb="5px"
             mt="25px"
           >
-            Password
+            {t('auth.password')}
           </Typography>
           <OutlinedInput
             id="password"
@@ -129,7 +129,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
             endAdornment={
               <InputAdornment position="end">
                 <IconButton
-                  aria-label="toggle password visibility"
+                  aria-label={t('auth.togglePassword')}
                   onClick={handleClickShowPassword}
                   onMouseDown={handleMouseDownPassword}
                   edge="end"
@@ -147,7 +147,7 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
           fullWidth
           onClick={handlerSignUp}
         >
-          Sign Up
+          {t('auth.signUp')}
         </Button>
       </Box>
       {subtitle}
@@ -158,16 +158,15 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
         onClose={handleCloseSuccess}
         aria-labelledby="register-success-dialog"
       >
-        <DialogTitle id="register-success-dialog">Account Created!</DialogTitle>
+        <DialogTitle id="register-success-dialog">{t('auth.createdTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Your account has been created successfully. You can now sign in with
-            your username or email.
+            {t('auth.createdBody')}
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center' }}>
           <Button autoFocus onClick={handleCloseSuccess} variant="contained" color="primary">
-            Go to Login
+            {t('auth.goToLogin')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -178,13 +177,13 @@ const AuthRegister = ({ title, subtitle, subtext }) => {
         onClose={handleCloseError}
         aria-labelledby="register-error-dialog"
       >
-        <DialogTitle id="register-error-dialog">Sign Up Failed</DialogTitle>
+        <DialogTitle id="register-error-dialog">{t('auth.signUpFailedTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>{errorMessage}</DialogContentText>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center' }}>
           <Button autoFocus onClick={handleCloseError} variant="contained" color="error">
-            OK
+            {t('auth.ok')}
           </Button>
         </DialogActions>
       </Dialog>

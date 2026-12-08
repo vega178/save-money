@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Grid, Box, Card, Stack, Typography } from '@mui/material';
 
@@ -6,23 +6,23 @@ import { Grid, Box, Card, Stack, Typography } from '@mui/material';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/layouts/full/shared/logo/Logo';
 import AuthLogin from './auth/AuthLogin';
+import { t } from 'src/i18n';
 
 const Login2 = () => {
   return (
     
-    <PageContainer title="Login" description="this is Login page">
+    <PageContainer title={t('auth.loginTitle')} description={t('auth.tagline')}>
       <Box
         sx={{
           position: 'relative',
           '&:before': {
             content: '""',
-            background: 'radial-gradient(#d2f1df, #d3d7fa, #bad8f4)',
-            backgroundSize: '400% 400%',
-            animation: 'gradient 15s ease infinite',
+            background: 'repeating-conic-gradient(#1F5C4D 0 25%, #0E2F2A 0 50%)',
+            backgroundSize: '120px 120px',
             position: 'absolute',
             height: '100%',
             width: '100%',
-            opacity: '0.3',
+            opacity: '1',
           },
         }}
       >
@@ -44,13 +44,13 @@ const Login2 = () => {
               <AuthLogin
                 subtext={
                   <Typography variant="subtitle1" textAlign="center" color="textSecondary" mb={1}>
-                    Your Social Campaigns
+                    {t('auth.tagline')}
                   </Typography>
                 }
                 subtitle={
-                  <Stack direction="row" spacing={1} justifyContent="center" mt={3}>
+                  <Stack direction="row" justifyContent="center" alignItems="baseline" flexWrap="wrap" columnGap={1} mt={3}>
                     <Typography color="textSecondary" variant="h6" fontWeight="500">
-                      New to the save money app?
+                      {t('auth.newHere')}
                     </Typography>
                     <Typography
                       component={Link}
@@ -61,7 +61,7 @@ const Login2 = () => {
                         color: 'primary.main',
                       }}
                     >
-                      Create an account
+                      {t('auth.createAccount')}
                     </Typography>
                   </Stack>
                 }

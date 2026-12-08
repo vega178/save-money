@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { translateServerMessage } from 'src/i18n/serverMessages';
 
 /**
  * Shared Axios instance for all API calls.
@@ -51,7 +52,7 @@ api.interceptors.response.use(
   (error) => {
     // Normalise the error message so `error.message` always has something useful
     if (error.response?.data?.message) {
-      error.message = error.response.data.message;
+      error.message = translateServerMessage(error.response.data.message);
     }
 
     // 401 Unauthorized — only auto-redirect when it's NOT a login/register attempt.

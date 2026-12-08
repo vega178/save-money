@@ -1,9 +1,12 @@
 import React from 'react';
-import { Box, AppBar, Toolbar, styled, Stack, IconButton, Badge, Button } from '@mui/material';
+import { Box, AppBar, Toolbar, styled, Stack, IconButton, Badge } from '@mui/material';
 import PropTypes from 'prop-types';
 
 // components
 import Profile from './Profile';
+import ColorModeToggle from 'src/components/shared/ColorModeToggle';
+import LanguageSwitcher from 'src/components/shared/LanguageSwitcher';
+import { t } from 'src/i18n';
 import { IconBellRinging, IconMenu } from '@tabler/icons';
 
 const Header = (props) => {
@@ -31,7 +34,7 @@ const Header = (props) => {
       <ToolbarStyled>
         <IconButton
           color="inherit"
-          aria-label="menu"
+          aria-label={t('header.menu')}
           onClick={props.toggleMobileSidebar}
           sx={{
             display: {
@@ -46,7 +49,7 @@ const Header = (props) => {
 
         <IconButton
           size="large"
-          aria-label="show 11 new notifications"
+          aria-label={t('header.notifications')}
           color="inherit"
           aria-controls="msgs-menu"
           aria-haspopup="true"
@@ -63,6 +66,8 @@ const Header = (props) => {
         </IconButton>
         <Box flexGrow={1} />
         <Stack spacing={1} direction="row" alignItems="center">
+          <LanguageSwitcher />
+          <ColorModeToggle />
           <Profile />
         </Stack>
       </ToolbarStyled>

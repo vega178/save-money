@@ -1,32 +1,39 @@
 import {
-  IconLayoutDashboard,  IconReceipt, IconCalendar,
+  IconLayoutDashboard, IconReceipt, IconCalendar, IconChess,
 } from '@tabler/icons';
 
 import { uniqueId } from 'lodash';
 
+// Titles are translation keys; SidebarItems translates them when it renders.
 const Menuitems = [
   {
     navlabel: true,
-    subheader: 'Home',
+    subheader: 'nav.home',
   },
   {
     id: uniqueId(),
-    title: 'Dashboard',
+    title: 'nav.dashboard',
     icon: IconLayoutDashboard,
     href: '/dashboard',
   },
   {
     navlabel: true,
-    subheader: 'Save Money',
+    subheader: 'nav.saveMoney',
   },
   {
     id: uniqueId(),
-    title: 'Bills',
+    title: 'nav.goals',
+    icon: IconChess,
+    href: '/goals',
+  },
+  {
+    id: uniqueId(),
+    title: 'nav.bills',
     icon: IconReceipt,
     href: '/bills',
   },
   {    id: uniqueId(),
-    title: 'Birthdays',
+    title: 'nav.birthdays',
     icon: IconCalendar,
     href: '/birthdays',
   },

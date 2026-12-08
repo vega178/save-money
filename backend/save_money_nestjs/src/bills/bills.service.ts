@@ -9,6 +9,8 @@ import { CreateBillDto } from './dto/create-bill.dto';
 import { UpdateBillDto } from './dto/update-bill.dto';
 import { IBillsService } from './interfaces/bills-service.interface';
 import { FileStorageService } from './services/file-storage.service';
+import { billsDueSoon } from './utils/bills-due-soon';
+import { billMonth, CARD_KEYWORDS, matchKeywords, SUB_KEYWORDS } from './utils/bill-groups';
 
 // Mirrors BillServiceImpl.java — full port of all methods
 @Injectable()
@@ -267,22 +269,7 @@ export class BillsService implements IBillsService {
     // Reuse the enriched list (actualDebt + remainingAmount already computed)
     const bills = await this.getBillsByUserId(userId);
 
-    // ── Keyword maps ────────────────────────────────────────────────────────
-    const CARD_KEYWORDS: Record<string, string[]> = {
-      Rappi:      ['rappi'],
-      Falabella:  ['falabella'],
-      Davivienda: ['davivienda'],
-    };
-    const SUB_KEYWORDS: Record<string, string[]> = {
-      Spotify: ['spotify'],
-      Amazon:  ['amazon'],
-      Disney:  ['disney'],
-      Netflix: ['netflix'],
-      Tigo:    ['tigo'],
-    };
-
-    const matchKeywords = (name: string, keywords: string[]): boolean =>
-      keywords.some((kw) => name.toLowerCase().includes(kw));
+    // Keyword maps (CARD_KEYWORDS, SUB_KEYWORDS) live in utils/bill-groups.ts so insights can share them.
 
     // ── 1. Spending by card ──────────────────────────────────────────────────
     const spendingByCard = Object.entries(CARD_KEYWORDS).map(([label, kws]) => ({
@@ -353,13 +340,11 @@ export class BillsService implements IBillsService {
     const prevY = curM === 1 ? curY - 1 : curY;
     const prevM = curM === 1 ? 12 : curM - 1;
 
-    const sumMonth = (y: number, m: number) =>
-      bills
-        .filter((b) => {
-          const d = new Date(b.billDate);
-          return d.getFullYear() === y && d.getMonth() + 1 === m;
-        })
-        .reduce((s, b) => s + (b.amount ?? 0), 0);
+    // Bills are stored as UTC midnight, so compare their UTC month (see billMonth).
+    const sumMonth = (y: number, m: number) => {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      return bills.filter((b) => b.billDate && billMonth(b.billDate) === key).reduce((s, b) => s + (b.amount ?? 0), 0);
+    };
 
     const currentMonthTotal  = sumMonth(curY, curM);
     const previousMonthTotal = sumMonth(prevY, prevM);
@@ -377,6 +362,8 @@ export class BillsService implements IBillsService {
       currentMonthTotal,
       previousMonthTotal,
       monthOverMonthPct,
+      // 7. Unpaid bills due in the next two weeks (or up to 30 days overdue)
+      billsDueSoon: billsDueSoon(bills, now),
     };
   }
 }

@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, DragIndicator as DragIndicatorIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
 import { IconButton, MenuItem, Select } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import { format } from 'date-fns';
@@ -32,21 +33,30 @@ import {
   remove,
   reorderBills,
 } from '../../../services/billsServices';
+import { getLocale, t } from 'src/i18n';
+
+/** Month name (1-12) in the interface language, capitalised for menus and headings. */
+const monthName = (m) => {
+  const name = new Date(2000, m - 1, 1).toLocaleDateString(getLocale(), { month: 'long' });
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+const num = (n) => Number(n).toLocaleString(getLocale());
 
 const SortableTableRow = ({ row, index, editIndex, adding, handleCheckboxChange, handleEditClick, handleDeleteClick, handleViewClick }) => {
+  const theme = useTheme();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: String(row.id) });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    background: isDragging ? '#f0f0f0' : undefined,
+    background: isDragging ? theme.palette.grey[100] : undefined,
   };
 
   return (
     <TableRow ref={setNodeRef} style={style} key={row.id}>
       <TableCell>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <span {...attributes} {...listeners} style={{ cursor: 'grab', color: '#aaa', display: 'flex' }}>
+          <span {...attributes} {...listeners} aria-label={t('bills.dragHandle')} style={{ cursor: 'grab', color: theme.palette.grey[400], display: 'flex' }}>
             <DragIndicatorIcon fontSize="small" />
           </span>
           {row.counter}
@@ -54,29 +64,30 @@ const SortableTableRow = ({ row, index, editIndex, adding, handleCheckboxChange,
       </TableCell>
       <TableCell>
         <Checkbox
-          style={{ color: 'green' }}
+          color="success"
           checked={row.isChecked}
+          inputProps={{ 'aria-label': t('bills.markPaid', { name: row.name }) }}
           onChange={() => handleCheckboxChange(index)}
           disabled={editIndex === index || adding}
         />
       </TableCell>
       <TableCell>{format(row.billDate, 'yyyy-MM-dd')}</TableCell>
       <TableCell style={{ whiteSpace: 'pre-line' }}>{row.name}</TableCell>
-      <TableCell style={{ whiteSpace: 'pre-line' }}>{row.amount.toLocaleString()}</TableCell>
-      <TableCell style={{ whiteSpace: 'pre-line' }}>{row.totalDebt.toLocaleString()}</TableCell>
-      <TableCell style={{ whiteSpace: 'pre-line' }}>{row.actualDebt.toLocaleString()}</TableCell>
-      <TableCell style={{ whiteSpace: 'pre-line' }}>{row.totalBalance.toLocaleString()}</TableCell>
-      <TableCell style={{ whiteSpace: 'pre-line' }}>{row.remainingAmount.toLocaleString()}</TableCell>
+      <TableCell style={{ whiteSpace: 'pre-line' }}>{num(row.amount)}</TableCell>
+      <TableCell style={{ whiteSpace: 'pre-line' }}>{num(row.totalDebt)}</TableCell>
+      <TableCell style={{ whiteSpace: 'pre-line' }}>{num(row.actualDebt)}</TableCell>
+      <TableCell style={{ whiteSpace: 'pre-line' }}>{num(row.totalBalance)}</TableCell>
+      <TableCell style={{ whiteSpace: 'pre-line' }}>{num(row.remainingAmount)}</TableCell>
       {/* Eye-button column — replaces the old GAP column */}
       <TableCell align="center">
-        <IconButton size="small" onClick={() => handleViewClick(row)}>
+        <IconButton size="small" aria-label={t('bills.view', { name: row.name })} onClick={() => handleViewClick(row)}>
           <VisibilityIcon fontSize="small" />
         </IconButton>
       </TableCell>
       <TableCell>
         <>
-          <Button startIcon={<EditIcon />} onClick={() => handleEditClick(index)} />
-          <Button style={{ color: 'red' }} startIcon={<DeleteIcon />} onClick={() => handleDeleteClick(index)} />
+          <Button startIcon={<EditIcon />} aria-label={t('bills.edit', { name: row.name })} onClick={() => handleEditClick(index)} />
+          <Button color="error" startIcon={<DeleteIcon />} aria-label={t('bills.delete', { name: row.name })} onClick={() => handleDeleteClick(index)} />
         </>
       </TableCell>
     </TableRow>
@@ -299,14 +310,6 @@ const BillsTable = () => {
     setSelectedItems(updatedSelectAll ? updatedFilteredData.map((item) => item.id) : []);
   };
 
-  const handleSelectedItemsChange = (id) => {
-    if (selectedItems.includes(id)) {
-      setSelectedItems(selectedItems.filter((itemId) => itemId !== id));
-    } else {
-      setSelectedItems([...selectedItems, id]);
-    }
-  };
-
   const handleDeleteSelected = async () => {
     try {
       for (const id of selectedItems) {
@@ -382,9 +385,9 @@ const BillsTable = () => {
     <DashboardCard>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
         <Typography variant="h6" fontWeight={600}>
-          Monthly Bills
+          {t('bills.title')}
         </Typography>
-        <Button startIcon={<AddIcon />} sx={{ ml: 2 }} onClick={handleAddClick} />
+        <Button startIcon={<AddIcon />} aria-label={t('bills.add')} sx={{ ml: 2 }} onClick={handleAddClick} />
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Typography
@@ -392,29 +395,16 @@ const BillsTable = () => {
           sx={{
             fontWeight: 600,
             mr: 2,
-            color: getFinalRemainingAmount() < 0 ? 'red' : 'green',
+            color: getFinalRemainingAmount() < 0 ? 'error.main' : 'success.main',
           }}
         >
         {selectedYear || selectedMonth
-      ? `Remaining Amount for ${selectedYear || 'All Years'} - ${
-          selectedMonth
-            ? [
-                'January',
-                'February',
-                'March',
-                'April',
-                'May',
-                'June',
-                'July',
-                'August',
-                'September',
-                'October',
-                'November',
-                'December',
-              ][selectedMonth - 1]
-            : 'All Months'
-        } = ${getFinalRemainingAmount() !== null ? getFinalRemainingAmount().toLocaleString() : 'N/A'}`
-      : 'No Filter Applied'}
+      ? t('bills.remaining', {
+          year: selectedYear || t('bills.allYears'),
+          month: selectedMonth ? monthName(selectedMonth) : t('bills.allMonths'),
+          amount: getFinalRemainingAmount() !== null ? num(getFinalRemainingAmount()) : t('bills.na'),
+        })
+      : t('bills.noFilter')}
         </Typography>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Select
@@ -423,9 +413,10 @@ const BillsTable = () => {
             displayEmpty
             sx={{ width: 150, mr: 2 }}
             disabled={data.length === 0}
+            inputProps={{ 'aria-label': t('bills.filterYear') }}
           >
             <MenuItem value="">
-              <em>All Years</em>
+              <em>{t('bills.allYears')}</em>
             </MenuItem>
             {[2025, 2026, 2027, 2028, 2029, 2030].map((year) => (
               <MenuItem key={year} value={year} disabled={!availableYears.includes(year)}>
@@ -439,24 +430,12 @@ const BillsTable = () => {
             displayEmpty
             sx={{ width: 200 }}
             disabled={data.length === 0}
+            inputProps={{ 'aria-label': t('bills.filterMonth') }}
           >
             <MenuItem value="">
-              <em>All Months</em>
+              <em>{t('bills.allMonths')}</em>
             </MenuItem>
-            {[
-              { value: 1, label: 'January' },
-              { value: 2, label: 'February' },
-              { value: 3, label: 'March' },
-              { value: 4, label: 'April' },
-              { value: 5, label: 'May' },
-              { value: 6, label: 'June' },
-              { value: 7, label: 'July' },
-              { value: 8, label: 'August' },
-              { value: 9, label: 'September' },
-              { value: 10, label: 'October' },
-              { value: 11, label: 'November' },
-              { value: 12, label: 'December' },
-            ].map((month) => (
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((value) => ({ value, label: monthName(value) })).map((month) => (
               <MenuItem
                 key={month.value}
                 value={month.value}
@@ -471,67 +450,69 @@ const BillsTable = () => {
       <Box sx={{ mt: 2, width: { xs: '280px', sm: 'auto' } }}>
         {data.length === 0 ? (
           <Alert severity="warning">
-            <AlertTitle>Warning</AlertTitle>
-            No bills data available to show. <strong>Please add a new one!</strong>
+            <AlertTitle>{t('bills.emptyTitle')}</AlertTitle>
+            {t('bills.emptyBody')} <strong>{t('bills.emptyCta')}</strong>
           </Alert>
         ) : (
           <>
-            <Table aria-label="simple table">
+            <Table aria-label={t('bills.tableLabel')}>
               <StyledTable>
                 <TableHead>
                   <TableRow>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        ITEM
+                        {t('bills.colItem')}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Checkbox
-                        style={{ color: 'green' }}
+                        color="success"
                         checked={selectAll}
+                        inputProps={{ 'aria-label': t('bills.selectAll') }}
                         onChange={handleSelectAll}
                       />
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        DATE
+                        {t('bills.colDate')}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        NAME
+                        {t('bills.colName')}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        AMOUNT
+                        {t('bills.colAmount')}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        TOTAL DEBT
+                        {t('bills.colTotalDebt')}
                       </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        ACTUAL DEBT
+                        {t('bills.colActualDebt')}
                       </Typography>
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'normal', wordWrap: 'break-word' }}>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        TOTAL BALANCE
+                        {t('bills.colTotalBalance')}
                       </Typography>
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'normal' }}>
                       <Typography variant="subtitle2" fontWeight={600}>
-                        REMAINING AMOUNT
+                        {t('bills.colRemaining')}
                       </Typography>
                     </TableCell>
                     <TableCell />
                     <TableCell>
                       <Button
-                        style={{ color: 'red' }}
+                        color="error"
                         startIcon={<DeleteIcon />}
+                        aria-label={t('bills.deleteSelected')}
                         onClick={handleDeleteSelected}
                         disabled={selectedItems.length === 0}
                       />
@@ -572,6 +553,8 @@ const BillsTable = () => {
               page={page}
               onPageChange={handlePageChange}
               onRowsPerPageChange={handleRowsPerPage}
+              labelRowsPerPage={t('bills.rowsPerPage')}
+              labelDisplayedRows={({ from, to, count }) => t('bills.displayedRows', { from, to, count })}
             />
           </>
         )}
@@ -584,7 +567,7 @@ const BillsTable = () => {
             onSave={getBillsItems}
             data={formData}
             items={data}
-            title={adding ? 'Add new bill' : formData.name}
+            title={adding ? t('bills.newBill') : formData.name}
             user={sessionStorage.getItem('userId')}
           />
         </DialogContent>
@@ -597,10 +580,10 @@ const BillsTable = () => {
       <Dialog open={isSessionTimeoutModalOpen} onClose={() => { }}>
         <DialogContent>
           <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
-            Session Timeout
+            {t('bills.sessionTitle')}
           </Typography>
           <Typography variant="body1" sx={{ mb: 2 }}>
-            Your session has expired. Please log in again to continue.
+            {t('bills.sessionBody')}
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
           <Button
@@ -611,7 +594,7 @@ const BillsTable = () => {
               window.location.href = '/auth/login';
             }}
           >
-            Accept
+            {t('bills.accept')}
           </Button>
         </Box>
         </DialogContent>

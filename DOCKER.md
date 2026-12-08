@@ -1,5 +1,7 @@
 # Docker Local Development Environment
 
+For what the app does and how to run tests, see [README.md](README.md).
+
 ## Folder Structure
 
 ```
@@ -45,9 +47,9 @@ That's it. Three services start automatically:
 
 | Service  | Local URL                    |
 |----------|------------------------------|
-| Frontend | http://localhost:3000        |
+| Frontend | http://localhost:3000 (public landing page at `/`, app at `/dashboard`) |
 | Backend  | http://localhost:8080/api    |
-| Swagger  | http://localhost:8080/api/docs (if enabled) |
+| Swagger  | http://localhost:8080/api/docs |
 | MySQL    | localhost:**3307** (to avoid conflicts with a local MySQL on 3306) |
 
 ---
@@ -101,6 +103,10 @@ Both the backend and frontend run in **development** mode with hot reload.
   `CHOKIDAR_USEPOLLING=true` and `WATCHPACK_POLLING=true` env vars ensure file
   changes are detected correctly on macOS bind mounts.
 
+> **Lockfiles**: both images install with `npm ci`, which needs
+> `package-lock.json`. The lockfiles are committed for that reason; after
+> changing dependencies, commit the updated lockfile too.
+
 > **Note**: `node_modules` is intentionally NOT mounted from the host. It lives
 > only inside the container image. After adding/removing npm packages you must
 > rebuild the affected image: `docker compose up --build backend`.
@@ -144,6 +150,43 @@ docker build \
   ./frontend
 ```
 
+Checked on 2026-12-08: both production images build from a clean checkout, and
+the frontend image serves the landing page and app routes (unknown paths fall
+back to `index.html`; missing assets return 404).
+
+### Database migrations
+
+- **Development and tests** (`NODE_ENV` is not `production`): TypeORM `synchronize`
+  builds the schema from the entities, as before.
+- **Production** (`NODE_ENV=production`, as in the production image): `synchronize`
+  is off and the app applies pending migrations from
+  `backend/save_money_nestjs/src/database/migrations` when it starts. A new, empty
+  database gets every table on first start.
+- **A database created before migrations existed** (built by `synchronize`): run
+  the baseline step once **before** starting the production app against it. It
+  records the migrations whose tables already exist, so only missing ones (for
+  example the goals tables on a pre-Pawnwise database) run:
+
+  ```bash
+  docker compose exec backend npm run migration:baseline        # dev container
+  docker run --rm --env-file .env save-money-backend:prod npm run migration:baseline:prod
+  ```
+
+- **After changing an entity**, generate a migration against a database that is
+  up to date with the existing migrations, review the SQL, and commit it:
+
+  ```bash
+  cd backend/save_money_nestjs
+  npm run migration:generate -- src/database/migrations/DescribeTheChange
+  npm run migration:show     # [X] applied, [ ] pending
+  npm run migration:revert   # undo the last one
+  ```
+
+The backend runs a daily job at 06:00 (server time) that adds due auto-moves,
+plus one catch-up pass on startup. It is skipped when `NODE_ENV=test`. Run a
+single backend replica, or the job runs once per replica (a database index
+still prevents duplicate moves).
+
 ---
 
 ## Persistent Storage
@@ -161,6 +204,6 @@ Run `docker compose down -v` to wipe all volumes (useful for a clean reset).
 
 - Change `JWT_SECRET` to a cryptographically random value before any deployment.
 - Never commit `.env` to git (it is in `.gitignore`).
-- In production, set `NODE_ENV=production` and disable TypeORM `synchronize`.
+- In production, set `NODE_ENV=production`: schema changes then come only from migrations (see above).
 - The MySQL port is exposed as `3307` on the host only; containers talk
   internally on `3306` over the private `app_network`.

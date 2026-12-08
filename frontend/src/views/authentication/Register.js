@@ -4,21 +4,21 @@ import { Link } from 'react-router-dom';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/layouts/full/shared/logo/Logo';
 import AuthRegister from './auth/AuthRegister';
+import { t } from 'src/i18n';
 
 const Register2 = () => (
-  <PageContainer title="Register" description="this is Register page">
+  <PageContainer title={t('auth.registerTitle')} description={t('auth.tagline')}>
     <Box
       sx={{
         position: 'relative',
         '&:before': {
           content: '""',
-          background: 'radial-gradient(#d2f1df, #d3d7fa, #bad8f4)',
-          backgroundSize: '400% 400%',
-          animation: 'gradient 15s ease infinite',
+          background: 'repeating-conic-gradient(#1F5C4D 0 25%, #0E2F2A 0 50%)',
+          backgroundSize: '120px 120px',
           position: 'absolute',
           height: '100%',
           width: '100%',
-          opacity: '0.3',
+          opacity: '1',
         },
       }}
     >
@@ -40,13 +40,13 @@ const Register2 = () => (
             <AuthRegister
               subtext={
                 <Typography variant="subtitle1" textAlign="center" color="textSecondary" mb={1}>
-                  Your Social Campaigns
+                  {t('auth.tagline')}
                 </Typography>
               }
               subtitle={
-                <Stack direction="row" justifyContent="center" spacing={1} mt={3}>
+                <Stack direction="row" justifyContent="center" alignItems="baseline" flexWrap="wrap" columnGap={1} mt={3}>
                   <Typography color="textSecondary" variant="h6" fontWeight="400">
-                    Already have an Account?
+                    {t('auth.haveAccount')}
                   </Typography>
                   <Typography 
                     component={Link}
@@ -57,7 +57,7 @@ const Register2 = () => (
                       color: 'primary.main',
                     }}
                   >
-                    Sign In
+                    {t('auth.signIn')}
                   </Typography>
                 </Stack>
               }

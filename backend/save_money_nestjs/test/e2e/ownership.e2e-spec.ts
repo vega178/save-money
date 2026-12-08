@@ -23,6 +23,8 @@ describe('Ownership / IDOR (e2e)', () => {
   let userB: Session;
   let billB: number;
   let birthdayB: number;
+  let goalB: number;
+  let moveB: number;
 
   const http = () => request(app.getHttpServer());
   const auth = (s: Session) => ({ Authorization: `Bearer ${s.token}` });
@@ -65,11 +67,26 @@ describe('Ownership / IDOR (e2e)', () => {
       .send({ fullName: 'B private friend', birthDate: '1990-05-13' })
       .expect(201);
     birthdayB = bday.body.id;
+
+    const goal = await http()
+      .post(`/api/users/${userB.id}/goals`)
+      .set(auth(userB))
+      .send({ name: 'B private goal', targetAmount: 1000 })
+      .expect(201);
+    goalB = goal.body.id;
+
+    const move = await http()
+      .post(`/api/goals/${goalB}/moves`)
+      .set(auth(userB))
+      .send({ amount: 100 })
+      .expect(201);
+    moveB = move.body.move.id;
   });
 
   afterAll(async () => {
     if (billB) await http().delete(`/api/bills/${billB}`).set(auth(userB));
     if (birthdayB) await http().delete(`/api/birthdays/${birthdayB}`).set(auth(userB));
+    if (goalB) await http().delete(`/api/goals/${goalB}`).set(auth(userB));
     await app.close();
   });
 
@@ -80,6 +97,8 @@ describe('Ownership / IDOR (e2e)', () => {
     await http().get(`/api/birthdays/${birthdayB}`).set(auth(userB)).expect(200);
     await http().get(`/api/users/${userB.id}`).set(auth(userB)).expect(200);
     await http().get(`/api/users/${userB.id}/bills`).set(auth(userB)).expect(200);
+    await http().get(`/api/goals/${goalB}`).set(auth(userB)).expect(200);
+    await http().get(`/api/users/${userB.id}/goals`).set(auth(userB)).expect(200);
     // PUT /bills/reorder must not be swallowed by PUT /bills/:id
     await http().put('/api/bills/reorder').set(auth(userB)).send([billB]).expect(200);
   });
@@ -116,6 +135,23 @@ describe('Ownership / IDOR (e2e)', () => {
     ['POST   /birthdays/:id/photo',       () => http().post(`/api/birthdays/${birthdayB}/photo`).set(auth(userA))],
     ['GET    /birthdays/:id/photo',       () => http().get(`/api/birthdays/${birthdayB}/photo`).set(auth(userA))],
     ['DELETE /birthdays/:id/photo',       () => http().delete(`/api/birthdays/${birthdayB}/photo`).set(auth(userA))],
+    // goals and moves
+    ['GET    /users/:id/goals',           () => http().get(`/api/users/${userB.id}/goals`).set(auth(userA))],
+    ['GET    /users/:id/goals/summary',   () => http().get(`/api/users/${userB.id}/goals/summary`).set(auth(userA))],
+    ['POST   /users/:id/goals',           () => http().post(`/api/users/${userB.id}/goals`).set(auth(userA)).send({ name: 'x', targetAmount: 1 })],
+    ['GET    /goals/:id',                 () => http().get(`/api/goals/${goalB}`).set(auth(userA))],
+    ['GET    /goals/:id/progress',        () => http().get(`/api/goals/${goalB}/progress`).set(auth(userA))],
+    ['PUT    /goals/:id',                 () => http().put(`/api/goals/${goalB}`).set(auth(userA)).send({ name: 'pwned' })],
+    ['DELETE /goals/:id',                 () => http().delete(`/api/goals/${goalB}`).set(auth(userA))],
+    ['GET    /goals/:id/moves',           () => http().get(`/api/goals/${goalB}/moves`).set(auth(userA))],
+    ['POST   /goals/:id/moves',           () => http().post(`/api/goals/${goalB}/moves`).set(auth(userA)).send({ amount: 1 })],
+    ['DELETE /goals/:id/moves/:moveId',   () => http().delete(`/api/goals/${goalB}/moves/${moveB}`).set(auth(userA))],
+    ['GET    /goals/:id/auto-move',       () => http().get(`/api/goals/${goalB}/auto-move`).set(auth(userA))],
+    ['PUT    /goals/:id/auto-move',       () => http().put(`/api/goals/${goalB}/auto-move`).set(auth(userA)).send({ amount: 1, frequency: 'weekly', weekday: 1 })],
+    ['PUT    /goals/:id/auto-move/pause',  () => http().put(`/api/goals/${goalB}/auto-move/pause`).set(auth(userA)).send({ paused: true })],
+    ['DELETE /goals/:id/auto-move',       () => http().delete(`/api/goals/${goalB}/auto-move`).set(auth(userA))],
+    ['POST   /goals/:id/withdrawals',     () => http().post(`/api/goals/${goalB}/withdrawals`).set(auth(userA)).send({ amount: 1 })],
+    ['GET    /users/:id/insights',        () => http().get(`/api/users/${userB.id}/insights`).set(auth(userA))],
   ];
 
   it.each(crossUserCases)('user A is forbidden from %s on user B data', async (_label, makeRequest) => {
@@ -129,5 +165,9 @@ describe('Ownership / IDOR (e2e)', () => {
 
     const bday = await http().get(`/api/birthdays/${birthdayB}`).set(auth(userB)).expect(200);
     expect(bday.body.fullName).toBe('B private friend');
+
+    const goal = await http().get(`/api/goals/${goalB}`).set(auth(userB)).expect(200);
+    expect(goal.body.name).toBe('B private goal');
+    expect(goal.body.progress.saved).toBe(100);
   });
 });

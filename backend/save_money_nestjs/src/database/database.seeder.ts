@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { Role } from '../users/entities/role.entity';
 import { Bill } from '../bills/entities/bill.entity';
+import { Goal } from '../goals/entities/goal.entity';
+import { Move } from '../goals/entities/move.entity';
 
 /**
  * DatabaseSeeder — runs once after the app boots and TypeORM has synced the schema.
@@ -23,6 +25,12 @@ export class DatabaseSeeder implements OnApplicationBootstrap {
 
     @InjectRepository(Bill)
     private readonly billRepository: Repository<Bill>,
+
+    @InjectRepository(Goal)
+    private readonly goalRepository: Repository<Goal>,
+
+    @InjectRepository(Move)
+    private readonly moveRepository: Repository<Move>,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -33,6 +41,8 @@ export class DatabaseSeeder implements OnApplicationBootstrap {
     await this.seedRoles();
     await this.seedUsers();
     await this.seedBills();
+    // Demo goals are for local development only.
+    if (process.env.NODE_ENV !== 'production') await this.seedGoals();
     this.logger.log('Database seed complete.');
   }
 
@@ -118,5 +128,48 @@ export class DatabaseSeeder implements OnApplicationBootstrap {
     }
 
     this.logger.log(`Seeded ${seedBills.length} bills for user vega178`);
+  }
+
+  // ── Goals ───────────────────────────────────────────────────────────────────
+  // Local development data: three goals at different ranks, with weekly moves.
+  private async seedGoals(): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { username: 'vega178' } });
+    if (!user) return;
+
+    const existingCount = await this.goalRepository.count({ where: { userId: user.id } });
+    if (existingCount > 0) return; // already seeded
+
+    const weeksAgo = (n: number) => {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - n * 7);
+      return d.toISOString().slice(0, 10);
+    };
+
+    const seedGoals = [
+      { name: 'Emergency fund', targetAmount: 6000000, weekly: 150000, weeks: 14, status: 'active' as const, kind: 'castle' as const },
+      { name: 'New laptop',     targetAmount: 4500000, weekly: 250000, weeks: 10, status: 'active' as const, kind: 'standard' as const },
+      { name: 'Trip to Cartagena', targetAmount: 1200000, weekly: 200000, weeks: 6, status: 'promoted' as const, kind: 'standard' as const },
+    ];
+
+    for (const g of seedGoals) {
+      const goal = await this.goalRepository.save(
+        this.goalRepository.create({
+          userId: user.id,
+          name: g.name,
+          targetAmount: g.targetAmount,
+          currency: 'COP',
+          targetDate: null,
+          status: g.status,
+          kind: g.kind,
+        }),
+      );
+      for (let w = g.weeks; w >= 1; w--) {
+        await this.moveRepository.save(
+          this.moveRepository.create({ goalId: goal.id, amount: g.weekly, source: 'manual', date: weeksAgo(w) }),
+        );
+      }
+    }
+
+    this.logger.log(`Seeded ${seedGoals.length} goals for user vega178`);
   }
 }

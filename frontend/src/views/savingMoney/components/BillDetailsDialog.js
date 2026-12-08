@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -21,6 +21,7 @@ import {
 } from '@mui/icons-material';
 import { format } from 'date-fns';
 import { getDocumentsByBillId, openDocumentInNewTab } from '../../../services/billsServices';
+import { getLocale, t } from 'src/i18n';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ const fetchBlobUrl = async (billId, docId) => {
 };
 
 const fmt = (n) =>
-  n !== undefined && n !== null ? Number(n).toLocaleString('en-US') : '—';
+  n !== undefined && n !== null ? Number(n).toLocaleString(getLocale()) : '—';
 
 // ── sub-component: one document card ─────────────────────────────────────────
 
@@ -68,7 +69,8 @@ const DocumentCard = ({ doc, billId }) => {
   return (
     <Box
       sx={{
-        border: '1px solid #e0e0e0',
+        border: '1px solid',
+        borderColor: 'divider',
         borderRadius: 2,
         overflow: 'hidden',
         display: 'flex',
@@ -81,7 +83,7 @@ const DocumentCard = ({ doc, billId }) => {
         sx={{
           position: 'relative',
           height: 200,
-          background: '#f5f5f5',
+          bgcolor: 'grey.100',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -105,21 +107,22 @@ const DocumentCard = ({ doc, billId }) => {
             />
           )
         ) : (
-          <FileIcon sx={{ fontSize: 48, color: '#bdbdbd' }} />
+          <FileIcon sx={{ fontSize: 48, color: 'grey.400' }} />
         )}
 
         {/* Open in new tab overlay button */}
         {blobUrl && (
-          <Tooltip title="Open full view">
+          <Tooltip title={t('billDetails.openFull')}>
             <IconButton
               size="small"
+              aria-label={t('billDetails.openFull')}
               onClick={() => openDocumentInNewTab(billId, doc.id)}
               sx={{
                 position: 'absolute',
                 top: 4,
                 right: 4,
-                background: 'rgba(255,255,255,0.85)',
-                '&:hover': { background: 'white' },
+                bgcolor: 'background.paper',
+                '&:hover': { bgcolor: 'background.paper' },
               }}
             >
               <OpenInNewIcon fontSize="small" />
@@ -140,7 +143,7 @@ const DocumentCard = ({ doc, billId }) => {
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {(doc.sizeBytes / 1024).toFixed(1)} KB ·{' '}
-          {new Date(doc.uploadedAt).toLocaleDateString()}
+          {new Date(doc.uploadedAt).toLocaleDateString(getLocale())}
         </Typography>
       </Box>
     </Box>
@@ -168,12 +171,12 @@ const BillDetailsDialog = ({ isOpen, onClose, bill }) => {
   if (!bill) return null;
 
   const fields = [
-    { label: 'Date',             value: bill.billDate ? format(new Date(bill.billDate), 'yyyy-MM-dd') : '—' },
-    { label: 'Amount',           value: fmt(bill.amount) },
-    { label: 'Total Debt',       value: fmt(bill.totalDebt) },
-    { label: 'Actual Debt',      value: fmt(bill.actualDebt) },
-    { label: 'Total Balance',    value: fmt(bill.totalBalance) },
-    { label: 'Remaining Amount', value: fmt(bill.remainingAmount) },
+    { label: t('billDetails.date'), value: bill.billDate ? format(new Date(bill.billDate), 'yyyy-MM-dd') : '—' },
+    { label: t('billForm.amount'), value: fmt(bill.amount) },
+    { label: t('billForm.totalDebt'), value: fmt(bill.totalDebt) },
+    { label: t('billForm.actualDebt'), value: fmt(bill.actualDebt) },
+    { label: t('billForm.totalBalance'), value: fmt(bill.totalBalance) },
+    { label: t('billForm.remaining'), value: fmt(bill.remainingAmount) },
   ];
 
   return (
@@ -183,7 +186,7 @@ const BillDetailsDialog = ({ isOpen, onClose, bill }) => {
           <Typography variant="h6" fontWeight={700}>
             {bill.name}
           </Typography>
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={onClose} size="small" aria-label={t('common.close')}>
             <CloseIcon />
           </IconButton>
         </Box>
@@ -209,11 +212,11 @@ const BillDetailsDialog = ({ isOpen, onClose, bill }) => {
         {/* ── Documents section ───────────────────────────────────────── */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
           <Typography variant="subtitle1" fontWeight={700}>
-            Documents
+            {t('billDetails.documents')}
           </Typography>
           {!docsLoading && (
             <Chip
-              label={documents.length === 0 ? 'None' : `${documents.length} file${documents.length > 1 ? 's' : ''}`}
+              label={documents.length === 0 ? t('billDetails.none') : t('billDetails.files', { count: documents.length })}
               size="small"
               color={documents.length > 0 ? 'primary' : 'default'}
               variant="outlined"
@@ -224,7 +227,7 @@ const BillDetailsDialog = ({ isOpen, onClose, bill }) => {
 
         {!docsLoading && documents.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            No documents attached to this bill.
+            {t('billDetails.noDocs')}
           </Typography>
         )}
 
@@ -241,7 +244,7 @@ const BillDetailsDialog = ({ isOpen, onClose, bill }) => {
 
       <DialogActions>
         <Button variant="contained" onClick={onClose}>
-          Close
+          {t('common.close')}
         </Button>
       </DialogActions>
     </Dialog>

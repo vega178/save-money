@@ -24,6 +24,7 @@ import {
 } from '../context/birthdayReducer';
 import BirthdayCard from './BirthdayCard';
 import useBirthdays from '../hooks/useBirthdays';
+import { t } from 'src/i18n';
 
 const BirthdayDetailsModal = ({ userId }) => {
   const { state, dispatch } = useBirthdayContext();
@@ -66,20 +67,20 @@ const BirthdayDetailsModal = ({ userId }) => {
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 0 }}>
         <Typography variant="subtitle2" color="text.secondary">
-          {isMultiple ? `${activeIndex + 1} / ${dayBirthdays.length}` : 'Birthday'}
+          {isMultiple ? `${activeIndex + 1} / ${dayBirthdays.length}` : t('bday.birthday')}
         </Typography>
         <Box>
-          <Tooltip title="Edit">
-            <IconButton size="small" onClick={handleEdit} color="primary">
+          <Tooltip title={t('bday.edit')}>
+            <IconButton size="small" onClick={handleEdit} color="primary" aria-label={t('bday.edit')}>
               <IconEdit size={18} />
             </IconButton>
           </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton size="small" onClick={handleDelete} color="error">
+          <Tooltip title={t('bday.delete')}>
+            <IconButton size="small" onClick={handleDelete} color="error" aria-label={t('bday.delete')}>
               <IconTrash size={18} />
             </IconButton>
           </Tooltip>
-          <IconButton size="small" onClick={() => dispatch({ type: CLOSE_DETAILS })}>
+          <IconButton size="small" onClick={() => dispatch({ type: CLOSE_DETAILS })} aria-label={t('common.close')}>
             <IconX size={18} />
           </IconButton>
         </Box>
@@ -98,6 +99,7 @@ const BirthdayDetailsModal = ({ userId }) => {
           sx={{ px: 2, pb: 1.5 }}
         >
           <IconButton
+            aria-label={t('bday.previous')}
             onClick={() => dispatch({ type: SLIDE_PREV })}
             disabled={activeIndex === 0}
           >
@@ -117,6 +119,7 @@ const BirthdayDetailsModal = ({ userId }) => {
             ))}
           </Box>
           <IconButton
+            aria-label={t('bday.next')}
             onClick={() => dispatch({ type: SLIDE_NEXT })}
             disabled={activeIndex === dayBirthdays.length - 1}
           >

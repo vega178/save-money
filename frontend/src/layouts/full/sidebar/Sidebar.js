@@ -24,6 +24,9 @@ const Sidebar = (props) => {
             sx: {
               width: sidebarWidth,
               boxSizing: 'border-box',
+              backgroundColor: '#0E2F2A',
+              color: '#F7F2E6',
+              borderRight: 'none',
             },
           }}
         >
@@ -33,7 +36,7 @@ const Sidebar = (props) => {
             }}
           >
             <Box px={3}>
-              <Logo />
+              <Logo onDark to="/dashboard" />
             </Box>
             <Box>
               <SidebarItems />
@@ -55,11 +58,13 @@ const Sidebar = (props) => {
         sx: {
           width: sidebarWidth,
           boxShadow: (theme) => theme.shadows[8],
+          backgroundColor: '#0E2F2A',
+          color: '#F7F2E6',
         },
       }}
     >
       <Box px={2}>
-        <Logo />
+        <Logo onDark to="/dashboard" />
       </Box>
       <SidebarItems />
     </Drawer>

@@ -8,30 +8,25 @@ const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')))
 
 /* ****Pages***** */
 const Dashboard = Loadable(lazy(() => import('../views/dashboard/Dashboard')))
-const SamplePage = Loadable(lazy(() => import('../views/sample-page/SamplePage')))
-const Icons = Loadable(lazy(() => import('../views/icons/Icons')))
-const TypographyPage = Loadable(lazy(() => import('../views/utilities/TypographyPage')))
-const Shadow = Loadable(lazy(() => import('../views/utilities/Shadow')))
 const Error = Loadable(lazy(() => import('../views/authentication/Error')));
 const Register = Loadable(lazy(() => import('../views/authentication/Register')));
 const Login = Loadable(lazy(() => import('../views/authentication/Login')));
+const Goals = Loadable(lazy(() => import('../views/goals/GoalsPage')))
 const Bills = Loadable(lazy(() => import('../views/savingMoney/BillsPage')))
 const BirthDayCalendar = Loadable(lazy(() => import('../views/birthDayCalendar/BirthDayCalendarPage')))
+const Landing = Loadable(lazy(() => import('../views/landing/LandingPage')));
 
 const Router = [
+  // Public landing page, outside the app layout.
+  { path: '/', element: <Landing /> },
   {
-    path: '/',
+    // Pathless layout route: the app pages share the sidebar and header.
     element: <FullLayout />,
     children: [
-      { path: '/', element: <Navigate to="/auth/login" /> },
-      { path: '/dashboard', exact: true, element: <Dashboard /> },
-      { path: '/sample-page', exact: true, element: <SamplePage /> },
-      { path: '/icons', exact: true, element: <Icons /> },
-      { path: '/ui/typography', exact: true, element: <TypographyPage /> },
-      { path: '/ui/shadow', exact: true, element: <Shadow /> },
-      { path: '/bills', exact: true, element: <Bills /> },
-      { path: '/birthdays', exact: true, element: <BirthDayCalendar /> },
-      { path: '*', element: <Navigate to="/auth/404" /> },
+      { path: '/dashboard', element: <Dashboard /> },
+      { path: '/goals', element: <Goals /> },
+      { path: '/bills', element: <Bills /> },
+      { path: '/birthdays', element: <BirthDayCalendar /> },
     ],
   },
   {
@@ -44,6 +39,7 @@ const Router = [
       { path: '*', element: <Navigate to="/auth/404" /> },
     ],
   },
+  { path: '*', element: <Navigate to="/auth/404" /> },
 ];
 
 export default Router;

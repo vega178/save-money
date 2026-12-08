@@ -1,6 +1,7 @@
 /**
  * dateUtils.js — birthday-specific date helpers
  */
+import { getLocale } from 'src/i18n';
 
 /**
  * Returns the "MM-DD" key used for calendar lookups.
@@ -67,7 +68,7 @@ export const turningAge = (birthDate) => {
 export const formatBirthDate = (birthDate) => {
   if (!birthDate) return '';
   const [year, month, day] = birthDate.split('-');
-  return new Date(+year, +month - 1, +day).toLocaleDateString('en-US', {
+  return new Date(+year, +month - 1, +day).toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

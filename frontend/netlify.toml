@@ -1,4 +1,5 @@
+# Single-page app: every path serves index.html so react-router can handle it.
 [[redirects]]
   from = "/*"
-  to = "/"
+  to = "/index.html"
   status = 200

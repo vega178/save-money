@@ -24,6 +24,8 @@ import {
 import { Close as CloseIcon, Delete as DeleteIcon, Visibility as VisibilityIcon, Refresh as RefreshIcon, Undo as UndoIcon } from '@mui/icons-material';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { esES as pickersEs } from '@mui/x-date-pickers/locales';
+import { es as dateFnsEs } from 'date-fns/locale';
 import FileDropzone from './DragAndDropBillsComponent';
 import {
   createBillByUserId,
@@ -34,6 +36,7 @@ import {
   replaceDocument,
   openDocumentInNewTab,
 } from '../../../services/billsServices';
+import { getLanguage, getLocale, t } from 'src/i18n';
 
 const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
   const isNewBill = !data || !data.id;
@@ -239,22 +242,26 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           <Typography variant="h6" fontWeight={600} sx={{ textAlign: 'left' }}>
             {title}
           </Typography>
-          <Button style={{ position: 'absolute', right: '8px', top: '8px' }} onClick={onClose}>
+          <Button style={{ position: 'absolute', right: '8px', top: '8px' }} onClick={onClose} aria-label={t('common.close')}>
             <CloseIcon />
           </Button>
         </Box>
       </DialogTitle>
       <DialogContent sx={{ mt: 2 }}>
-        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <LocalizationProvider
+          dateAdapter={AdapterDateFns}
+          adapterLocale={getLanguage() === 'es' ? dateFnsEs : undefined}
+          localeText={getLanguage() === 'es' ? pickersEs.components.MuiLocalizationProvider.defaultProps.localeText : undefined}
+        >
           <DatePicker
-            label="Date"
+            label={t('billForm.date')}
             value={dateValue}
             onChange={handleDateChange}
             renderInput={(params) => <TextField fullWidth sx={{ mb: 2 }} {...params} />}
           />
         </LocalizationProvider>
         <TextField
-          label="Name"
+          label={t('billForm.name')}
           fullWidth
           multiline
           value={formData.name}
@@ -262,7 +269,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           sx={{ mb: 2 }}
         />
         <TextField
-          label="Amount"
+          label={t('billForm.amount')}
           fullWidth
           type="text"
           value={formData.amount}
@@ -281,7 +288,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
         />
         <TextField
           //TODO: REVISAR EL CALCULO YA QUE NO SE ESTA RE CALCULANDO CUANDO SE GUARDA PARA EL SIGUIENTE MES.
-          label="Total Debt"
+          label={t('billForm.totalDebt')}
           fullWidth
           type="text"
           value={formData.totalDebt}
@@ -299,7 +306,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           sx={{ mb: 2 }}
         />
         <TextField
-          label="Actual Debt"
+          label={t('billForm.actualDebt')}
           disabled
           type="text"
           value={formData.actualDebt}
@@ -317,7 +324,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           sx={{ mb: 2 }}
         />
         <TextField
-          label="Total Balance"
+          label={t('billForm.totalBalance')}
           fullWidth
           type="text"
           value={formData.totalBalance}
@@ -335,7 +342,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           sx={{ mb: 2 }}
         />
         <TextField
-          label="Remaining Amount"
+          label={t('billForm.remaining')}
           disabled
           fullWidth
           type="text"
@@ -362,7 +369,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
               disabled={!items || items.length === 0 || !isNewBill}
             />
           }
-          label="Use Existing Bill"
+          label={t('billForm.useExisting')}
         />
         {useExistingValue && (
           <>
@@ -373,7 +380,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
               sx={{ mb: 2 }}
             >
               <MenuItem value="" disabled>
-                Select an existing bill
+                {t('billForm.selectExisting')}
               </MenuItem>
               {Array.isArray(items) &&
                 // Deduplicate by name keeping the most recent entry per bill name.
@@ -395,11 +402,11 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
           <Box sx={{ mb: 2 }}>
             <Divider sx={{ mb: 1 }} />
             <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
-              Attached Documents
+              {t('billForm.documents')}
               {docsLoading && <CircularProgress size={14} sx={{ ml: 1 }} />}
               {pendingDeletes.size > 0 && (
                 <Chip
-                  label={`${pendingDeletes.size} pending delete${pendingDeletes.size > 1 ? 's' : ''}`}
+                  label={t('billForm.pendingDeletes', { count: pendingDeletes.size })}
                   color="error"
                   size="small"
                   variant="outlined"
@@ -409,7 +416,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
             </Typography>
             {!docsLoading && existingDocuments.length === 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                No documents attached yet.
+                {t('billForm.noDocs')}
               </Typography>
             )}
             {existingDocuments.length > 0 && (
@@ -422,19 +429,20 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
                       disablePadding
                       sx={{
                         mb: 0.5,
-                        border: `1px solid ${stagedForDelete ? '#f44336' : '#e0e0e0'}`,
+                        border: '1px solid',
+                        borderColor: stagedForDelete ? 'error.main' : 'divider',
                         borderRadius: 1,
                         px: 1,
                         opacity: stagedForDelete ? 0.5 : 1,
-                        background: stagedForDelete ? '#fff5f5' : undefined,
+                        bgcolor: stagedForDelete ? 'error.light' : undefined,
                       }}
                     >
                       <ListItemText
                         primary={doc.originalName}
                         secondary={
                           stagedForDelete
-                            ? 'Will be deleted on Save — click ↩ to undo'
-                            : `${(doc.sizeBytes / 1024).toFixed(1)} KB · ${new Date(doc.uploadedAt).toLocaleDateString()}`
+                            ? t('billForm.willDelete')
+                            : `${(doc.sizeBytes / 1024).toFixed(1)} KB · ${new Date(doc.uploadedAt).toLocaleDateString(getLocale())}`
                         }
                         primaryTypographyProps={{
                           variant: 'body2',
@@ -447,7 +455,8 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
                         {/* View — disabled when staged for delete */}
                         <IconButton
                           size="small"
-                          title="View"
+                          title={t('billForm.view')}
+                          aria-label={t('billForm.view')}
                           disabled={stagedForDelete}
                           onClick={() => openDocumentInNewTab(data.id, doc.id)}
                         >
@@ -456,7 +465,8 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
                         {/* Replace — disabled when staged for delete */}
                         <IconButton
                           size="small"
-                          title="Replace"
+                          title={t('billForm.replace')}
+                          aria-label={t('billForm.replace')}
                           disabled={stagedForDelete}
                           color={documentAction?.docId === doc.id ? 'primary' : 'default'}
                           onClick={() => handleReplaceDocument(doc.id)}
@@ -466,11 +476,12 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
                         {/* Delete / Undo — toggles staging */}
                         <IconButton
                           size="small"
-                          title={stagedForDelete ? 'Undo delete' : 'Delete'}
+                          title={stagedForDelete ? t('billForm.undoDelete') : t('billForm.delete')}
+                          aria-label={stagedForDelete ? t('billForm.undoDelete') : t('billForm.delete')}
                           onClick={() => handleDeleteDocument(doc.id)}
                         >
                           {stagedForDelete
-                            ? <UndoIcon fontSize="small" color="warning" />
+                            ? <UndoIcon fontSize="small" sx={{ color: 'gold.text' }} />
                             : <DeleteIcon fontSize="small" color="error" />}
                         </IconButton>
                       </ListItemSecondaryAction>
@@ -486,7 +497,7 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
         {/* ── Dropzone label changes when in replace mode ───────────────── */}
         {documentAction?.type === 'replace' && (
           <Chip
-            label={`Replacing: ${existingDocuments.find((d) => d.id === documentAction.docId)?.originalName ?? 'document'}`}
+            label={t('billForm.replacing', { name: existingDocuments.find((d) => d.id === documentAction.docId)?.originalName ?? t('billForm.document') })}
             onDelete={() => { setDocumentAction(null); setFile(null); }}
             color="primary"
             variant="outlined"
@@ -502,10 +513,10 @@ const BillForm = ({ isOpen, onClose, onSave, data, items, title, user }) => {
       </DialogContent>
       <DialogActions sx={{ display: 'flex', justifyContent: 'center' }}>
         <Button variant="contained" color="error" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button variant="contained" onClick={handleSaveClick} color="primary">
-          Save
+          {t('common.save')}
         </Button>
       </DialogActions>
     </Dialog>

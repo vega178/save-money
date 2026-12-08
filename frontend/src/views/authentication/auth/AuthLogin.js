@@ -23,6 +23,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useTheme } from '@mui/material/styles';
 import { Link } from 'react-router-dom';
 import { login } from '../../../services/userService';
+import { t } from 'src/i18n';
 
 const initialFormData = {
   username: '',
@@ -36,6 +37,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
   const fullScreen = useMediaQuery(theme.breakpoints.down('md'));
   const [openModal, setOpenModal] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [expired, setExpired] = useState(false);
 
   // Show a "session expired" dialog when the user was auto-redirected here
   // by the API interceptor (the flag is written in api.js before the redirect).
@@ -43,7 +45,8 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
     const expired = sessionStorage.getItem('sessionExpired');
     if (expired) {
       sessionStorage.removeItem('sessionExpired');
-      setLoginError('Your session has expired. Please sign in again.');
+      setLoginError(t('auth.sessionExpired'));
+      setExpired(true);
       setOpenModal(true);
     }
   }, []);
@@ -67,7 +70,8 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
       sessionStorage.setItem('userId', response.data.id);
       window.location.href = '/dashboard';
     } catch (error) {
-      const msg = error?.message || 'Incorrect username or password. Please try again.';
+      const msg = error?.message || t('auth.loginFailed');
+      setExpired(false);
       setLoginError(msg);
       setOpenModal(true);
       console.error('Login error :', error);
@@ -95,7 +99,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
             htmlFor="username"
             mb="5px"
           >
-            Username or Email
+            {t('auth.usernameOrEmail')}
           </Typography>
           <TextField
             id="username"
@@ -113,7 +117,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
             htmlFor="password"
             mb="5px"
           >
-            Password
+            {t('auth.password')}
           </Typography>
           <OutlinedInput
             id="password"
@@ -124,7 +128,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
             endAdornment={
               <InputAdornment position="end">
                 <IconButton
-                  aria-label="toggle password visibility"
+                  aria-label={t('auth.togglePassword')}
                   onClick={handleClickShowPassword}
                   onMouseDown={handleMouseDownPassword}
                   edge="end"
@@ -135,9 +139,9 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
             }
           />
         </Box>
-        <Stack justifyContent="space-between" direction="row" alignItems="center" my={2}>
+        <Stack justifyContent="space-between" direction="row" alignItems="center" flexWrap="wrap" columnGap={2} my={2}>
           <FormGroup>
-            <FormControlLabel control={<Checkbox defaultChecked />} label="Remeber this Device" />
+            <FormControlLabel control={<Checkbox defaultChecked />} label={t('auth.remember')} />
           </FormGroup>
           <Typography
             component={Link}
@@ -148,7 +152,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
               color: 'primary.main',
             }}
           >
-            Forgot Password ?
+            {t('auth.forgot')}
           </Typography>
         </Stack>
       </Stack>
@@ -162,7 +166,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
           type="submit"
           onClick={handlerLogin}
         >
-          Sign In
+          {t('auth.signIn')}
         </Button>
       </Box>
       {subtitle}
@@ -173,14 +177,14 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
         aria-labelledby="responsive-dialog-title"
       >
         <DialogTitle id="responsive-dialog-title">
-          {loginError.includes('expired') ? 'Session Expired' : 'Sign In Failed'}
+          {expired ? t('auth.sessionExpiredTitle') : t('auth.loginFailedTitle')}
         </DialogTitle>
         <DialogContent>
-          <DialogContentText>{loginError || 'Incorrect username or password. Please try again.'}</DialogContentText>
+          <DialogContentText>{loginError || t('auth.loginFailed')}</DialogContentText>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center' }}>
           <Button autoFocus onClick={handleClose} variant="contained" color="error">
-            OK
+            {t('auth.ok')}
           </Button>
         </DialogActions>
       </Dialog>
